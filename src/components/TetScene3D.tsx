@@ -162,12 +162,15 @@ export const TetScene3D: React.FC = () => {
       halo.scale.set(6.2, 6.2, 1);
       group.add(halo);
 
-      // Frame left & right edges vividly plus deep background
-      const side = i % 2 === 0 ? -1 : 1;
-      const baseX = i < 10 ? side * (9 + Math.random() * 14) : (Math.random() - 0.5) * 42;
-      const baseY = (Math.random() - 0.5) * 28;
-      const z = -16 + Math.random() * 24;
-      const s = 0.78 + Math.random() * 0.85;
+      // On portrait phones the visible X frustum is narrow (~[-6, +6])! Keep lanterns INSIDE screen!
+      const baseX = isMobile
+        ? (Math.random() - 0.5) * 11
+        : i < 10
+        ? (i % 2 === 0 ? -1 : 1) * (9 + Math.random() * 13)
+        : (Math.random() - 0.5) * 40;
+      const baseY = (Math.random() - 0.5) * (isMobile ? 26 : 28);
+      const z = isMobile ? -10 + Math.random() * 14 : -16 + Math.random() * 24;
+      const s = isMobile ? 0.85 + Math.random() * 0.55 : 0.78 + Math.random() * 0.85;
 
       group.position.set(baseX, baseY, z);
       group.scale.setScalar(s);
@@ -200,9 +203,9 @@ export const TetScene3D: React.FC = () => {
       const hole = new THREE.Mesh(holeGeo, coinHoleMat);
       mesh.add(hole);
 
-      const baseX = (Math.random() - 0.5) * 38;
-      const baseY = (Math.random() - 0.5) * 28;
-      const z = -12 + Math.random() * 22;
+      const baseX = (Math.random() - 0.5) * (isMobile ? 10 : 38);
+      const baseY = (Math.random() - 0.5) * 26;
+      const z = isMobile ? -8 + Math.random() * 14 : -12 + Math.random() * 22;
       const s = 0.6 + Math.random() * 0.55;
       mesh.position.set(baseX, baseY, z);
       mesh.scale.setScalar(s);
@@ -265,9 +268,9 @@ export const TetScene3D: React.FC = () => {
       const positions = new Float32Array(count * 3);
       const velocities = new Float32Array(count * 3);
 
-      const ox = (Math.random() - 0.5) * 28;
-      const oy = 3 + Math.random() * 9;
-      const oz = -18 + Math.random() * 14;
+      const ox = (Math.random() - 0.5) * (isMobile ? 9 : 28);
+      const oy = 3 + Math.random() * (isMobile ? 8 : 9);
+      const oz = isMobile ? -12 + Math.random() * 8 : -18 + Math.random() * 14;
 
       for (let i = 0; i < count; i++) {
         positions[i * 3] = ox;

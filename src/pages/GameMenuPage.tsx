@@ -28,37 +28,41 @@ export const GameMenuPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({ announcement: '', disabledGameIds: [] });
-  const [focusedGameId, setFocusedGameId] = useState<string | null>(null);
+  const [visibleCardIds, setVisibleCardIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     fetchSiteSettings().then(setSiteSettings);
   }, []);
 
-  // Mobile scroll-focus band: highlight the 1 card sitting in the middle of the screen
+  // Scroll-into-view parallax & signature 3D icon trigger (works natively on mobile AND desktop!)
   useEffect(() => {
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
-    const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
-    if (!isMobileViewport) {
-      setFocusedGameId(null);
-      return;
-    }
-
     const cards = document.querySelectorAll<HTMLElement>('[data-game-card-id]');
     if (!cards.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
+        setVisibleCardIds((prev) => {
+          const next = new Set(prev);
+          let changed = false;
+          entries.forEach((entry) => {
             const id = entry.target.getAttribute('data-game-card-id');
-            if (id) setFocusedGameId(id);
-          }
+            if (!id) return;
+            if (entry.isIntersecting && !next.has(id)) {
+              next.add(id);
+              changed = true;
+            } else if (!entry.isIntersecting && next.has(id)) {
+              next.delete(id);
+              changed = true;
+            }
+          });
+          return changed ? next : prev;
         });
       },
       {
         root: null,
-        rootMargin: '-34% 0px -34% 0px',
-        threshold: 0.1,
+        rootMargin: '-8% 0px -8% 0px',
+        threshold: 0.12,
       }
     );
 
@@ -288,15 +292,23 @@ export const GameMenuPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-10 sm:gap-y-12 pt-6">
             {filteredGames.map((game) => {
               const isAvailable = game.status === 'available';
-              const isFocused = focusedGameId === game.id;
+              const isFocused = visibleCardIds.has(game.id);
               return (
-                <div key={game.id} data-game-card-id={game.id}>
+                <div
+                  key={game.id}
+                  data-game-card-id={game.id}
+                  className={`transition-all duration-500 ease-out will-change-transform ${
+                    isFocused
+                      ? 'opacity-100 translate-y-0 scale-100'
+                      : 'opacity-85 translate-y-5 scale-[0.97]'
+                  }`}
+                >
                 <Tilt3DCard
                   maxTilt={isAvailable ? 13 : 0}
                   glare={isAvailable}
                   onClick={() => handleOpenGame(game.id, game.status)}
                   className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] transition-transform duration-200 ${
-                    isFocused ? 'is-active-focus ring-2 ring-amber-300/60 scale-[1.015]' : ''
+                    isFocused ? 'is-active-focus' : ''
                   } ${isAvailable
                     ? 'cursor-pointer hover:shadow-[0_24px_45px_rgba(245,158,11,0.3),inset_0_1px_0_rgba(255,255,255,0.4)] active:border-b-[2px] active:translate-y-[5px]'
                     : 'opacity-75 cursor-not-allowed'
