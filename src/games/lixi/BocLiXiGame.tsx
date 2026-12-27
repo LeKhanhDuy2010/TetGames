@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Coins, Gift, LogIn, RefreshCw, PartyPopper } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
@@ -74,9 +75,9 @@ export const BocLiXiGame: React.FC = () => {
     if (mode === 'coins') {
       if (coins < COST_PER_PICK) {
         if (player.isGuest) {
-          alert('Bạn không đủ 100 xu! F5 để nhận lại 500 xu hoặc đăng nhập Google nhận 10.000 xu.');
+          showGameNotice('Bạn không đủ 100 xu! F5 để nhận lại 500 xu hoặc đăng nhập Google nhận 10.000 xu.', 'error', 'Không đủ xu');
         } else {
-          alert('Bạn không đủ 100 xu! Hãy điểm danh nhận thưởng mỗi ngày.');
+          showGameNotice('Bạn không đủ 100 xu! Hãy điểm danh nhận thưởng mỗi ngày.', 'error', 'Không đủ xu');
         }
         return;
       }
@@ -112,21 +113,20 @@ export const BocLiXiGame: React.FC = () => {
   const pickedDare = mode === 'party' && pickedIndex !== null ? dares[pickedIndex] : null;
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-4">
+    <div className="w-full max-w-2xl mx-auto space-y-2 sm:space-y-4">
       {/* Header & Mode Switch */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-red-950/60 backdrop-blur-md p-3.5 rounded-2xl border border-amber-500/30">
-        <div className="flex gap-1.5 bg-black/40 p-1 rounded-xl">
+      <div className="flex items-center justify-between gap-1.5 bg-red-950/80 md:backdrop-blur-md p-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
+        <div className="flex gap-1 bg-black/40 p-0.5 sm:p-1 rounded-xl">
           <button
             onClick={() => {
               setMode('coins');
               setPickedIndex(null);
               setEnvelopes(shuffleEnvelopes());
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              mode === 'coins' ? 'bg-amber-500 text-red-950 shadow' : 'text-amber-200/70 hover:text-white'
-            }`}
+            className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${mode === 'coins' ? 'bg-amber-500 text-red-950 shadow' : 'text-amber-200/70 hover:text-white'
+              }`}
           >
-            💰 Lì Xì Xu (100 xu)
+            💰 Lì Xì (100)
           </button>
           <button
             onClick={() => {
@@ -134,42 +134,41 @@ export const BocLiXiGame: React.FC = () => {
               setPickedIndex(null);
               setDares(shuffleDares());
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              mode === 'party' ? 'bg-pink-500 text-white shadow' : 'text-pink-200/70 hover:text-white'
-            }`}
+            className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${mode === 'party' ? 'bg-pink-500 text-white shadow' : 'text-pink-200/70 hover:text-white'
+              }`}
           >
-            🎉 Thử Thách (Miễn phí)
+            🎉 Thử Thách
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-sm">
-            <Coins size={16} className="text-amber-400" />
-            <span>{coins.toLocaleString('vi-VN')} xu</span>
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 px-2.5 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs sm:text-sm">
+            <Coins size={14} className="text-amber-400" />
+            <span>{coins.toLocaleString('vi-VN')}</span>
           </div>
           {!player.isGuest && !hasCheckedInToday && (
             <button
               onClick={() => setCheckInOpen(true)}
-              className="flex items-center gap-1 text-[11px] bg-amber-400 text-red-950 font-bold px-2.5 py-1 rounded-xl shadow"
+              className="flex items-center gap-1 text-[10px] bg-amber-400 text-red-950 font-bold px-2 py-1 rounded-xl shadow"
             >
-              <Gift size={12} /> +{nextCheckInReward}
+              <Gift size={11} /> +{nextCheckInReward}
             </button>
           )}
         </div>
       </div>
 
       {/* Main Board */}
-      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4c0610] via-[#2c0309] to-[#170104] p-5 sm:p-7 shadow-2xl space-y-5">
-        <div className="text-center space-y-1">
-          <h2 className="text-xl sm:text-2xl font-black text-amber-200 font-serif-elegant">
+      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4c0610] via-[#2c0309] to-[#170104] p-3 sm:p-6 shadow-2xl space-y-2.5 sm:space-y-4">
+        <div className="text-center space-y-0.5">
+          <h2 className="hidden sm:block text-xl font-black text-amber-200 font-serif-elegant">
             {mode === 'coins' ? '🧧 Bốc Lì Xì Bí Ẩn' : '🎊 Bốc Thử Thách Đầu Xuân'}
           </h2>
-          <p className="text-xs text-amber-100/70">
+          <p className="text-[11px] sm:text-xs text-amber-100/75">
             {pickedIndex === null
               ? mode === 'coins'
-                ? `Chọn 1 trong 9 bao lì xì (mỗi lượt ${COST_PER_PICK} xu) — Trúng tối đa x5 (500 xu)!`
-                : 'Chọn 1 phong bao bất kỳ để mở thử thách vui cùng gia đình & bạn bè!'
-              : 'Đã mở hết các bao còn lại — bấm Chơi Lại để xáo mới!'}
+                ? `Chọn 1 trong 9 bao (${COST_PER_PICK} xu) — Trúng tối đa x5!`
+                : 'Chọn 1 bao bất kỳ để mở thử thách vui!'
+              : 'Đã mở hết — bấm Chơi Lại để xáo mới!'}
           </p>
         </div>
 
@@ -207,7 +206,7 @@ export const BocLiXiGame: React.FC = () => {
         )}
 
         {/* 3x3 Envelope Grid */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-md mx-auto">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 max-w-md mx-auto">
           {Array.from({ length: 9 }).map((_, idx) => {
             const isPicked = pickedIndex === idx;
             const revealed = pickedIndex !== null;
@@ -218,15 +217,14 @@ export const BocLiXiGame: React.FC = () => {
                 key={idx}
                 onClick={() => handlePickEnvelope(idx)}
                 disabled={revealed || isOutOfCoins}
-                className={`relative aspect-[3/4] rounded-2xl border-2 p-2 flex flex-col items-center justify-center text-center transition-all duration-300 ${
-                  !revealed
-                    ? 'bg-gradient-to-b from-red-600 via-red-700 to-rose-900 border-amber-400/70 hover:-translate-y-1 hover:border-yellow-200 hover:shadow-[0_10px_25px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed'
-                    : isPicked
+                className={`relative aspect-[3/4] rounded-2xl border-2 p-2 flex flex-col items-center justify-center text-center transition-all duration-300 ${!revealed
+                  ? 'bg-gradient-to-b from-red-600 via-red-700 to-rose-900 border-amber-400/70 hover:-translate-y-1 hover:border-yellow-200 hover:shadow-[0_10px_25px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed'
+                  : isPicked
                     ? mode === 'coins' && env.tier === 'jackpot'
                       ? 'bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-white text-red-950 scale-105 shadow-[0_0_30px_rgba(251,191,36,0.8)]'
                       : 'bg-gradient-to-b from-amber-300 to-amber-500 border-yellow-100 text-red-950 scale-105 shadow-xl'
                     : 'bg-black/45 border-white/15 text-white/65 opacity-70'
-                }`}
+                  }`}
               >
                 {!revealed ? (
                   <>

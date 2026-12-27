@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Coins, Gift, LogIn, Target } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
@@ -47,7 +48,11 @@ export const NemVongGame: React.FC = () => {
   const handleToss = () => {
     if (isTossing) return;
     if (player.coins < COST_PER_TOSS) {
-      alert(player.isGuest ? 'Hết xu! F5 để nhận lại 500 xu hoặc đăng nhập Google.' : 'Không đủ 50 xu!');
+      showGameNotice(
+        player.isGuest ? 'Hết xu! F5 để nhận lại 500 xu hoặc đăng nhập Google.' : 'Không đủ 50 xu!',
+        'error',
+        'Không đủ xu'
+      );
       return;
     }
 
@@ -95,16 +100,15 @@ export const NemVongGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4f0b15] via-[#2b050b] to-[#140205] p-5 sm:p-6 shadow-2xl space-y-6 text-center">
+      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4f0b15] via-[#2b050b] to-[#140205] p-3.5 sm:p-6 shadow-2xl space-y-3 sm:space-y-5 text-center">
         {/* Prize Bar */}
-        <div className="relative h-24 rounded-2xl bg-black/45 border border-amber-400/25 overflow-hidden flex items-center">
+        <div className="relative h-20 sm:h-24 rounded-2xl bg-black/45 border border-amber-400/25 overflow-hidden flex items-center">
           <div className="w-full h-full grid grid-cols-5 items-center text-center px-1">
             {PRIZES.map((p) => (
               <div
                 key={p.id}
-                className={`h-full flex flex-col items-center justify-center border-x border-white/5 ${
-                  p.id === 'goat' ? 'bg-amber-400/20' : ''
-                }`}
+                className={`h-full flex flex-col items-center justify-center border-x border-white/5 ${p.id === 'goat' ? 'bg-amber-400/20' : ''
+                  }`}
               >
                 <span className="text-2xl sm:text-3xl">{p.emoji}</span>
                 <span className="text-[10px] font-black text-amber-200 mt-1">
@@ -120,9 +124,8 @@ export const NemVongGame: React.FC = () => {
             style={{ left: `${pos}%` }}
           >
             <div
-              className={`w-12 h-12 rounded-full border-[5px] border-yellow-300 shadow-[0_0_20px_rgba(253,224,71,0.85)] ${
-                isTossing ? 'scale-75 border-emerald-300' : 'scale-100'
-              }`}
+              className={`w-12 h-12 rounded-full border-[5px] border-yellow-300 shadow-[0_0_20px_rgba(253,224,71,0.85)] ${isTossing ? 'scale-75 border-emerald-300' : 'scale-100'
+                }`}
             />
           </div>
         </div>
@@ -154,7 +157,7 @@ export const NemVongGame: React.FC = () => {
         <button
           onClick={handleToss}
           disabled={isTossing || isOut}
-          className="inline-flex items-center gap-2 px-10 py-4 rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-red-950 font-black text-base uppercase shadow-xl hover:brightness-110 active:scale-95 transition-all disabled:opacity-40"
+          className="inline-flex items-center gap-2 px-8 py-3 sm:px-10 sm:py-4 rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-red-950 font-black text-sm sm:text-base uppercase shadow-xl hover:brightness-110 active:scale-95 transition-all disabled:opacity-40"
         >
           <Target size={20} />
           {isTossing ? 'Đang ném...' : `Ném vòng (${COST_PER_TOSS} xu)`}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Coins, Gift, LogIn, RefreshCw, Sparkles } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
@@ -233,9 +234,9 @@ export const XiDachGame: React.FC = () => {
   const handleDeal = () => {
     if (coins < betAmount) {
       if (player.isGuest) {
-        alert('Không đủ xu! Chế độ Khách có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.');
+        showGameNotice('Không đủ xu! Chế độ Khách có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.', 'error', 'Không đủ xu');
       } else {
-        alert('Không đủ xu! Hãy giảm mức cược hoặc điểm danh nhận thưởng.');
+        showGameNotice('Không đủ xu! Hãy giảm mức cược hoặc điểm danh nhận thưởng.', 'error', 'Không đủ xu');
       }
       return;
     }
@@ -282,7 +283,7 @@ export const XiDachGame: React.FC = () => {
     if (phase !== 'playing') return;
     const e = evaluateHand(playerHand);
     if (e.total < 16 && !e.isSpecial) {
-      alert('Chưa đủ tuổi! Theo luật Xì Dách, bạn cần ít nhất 16 điểm mới được dằn.');
+      showGameNotice('Chưa đủ tuổi! Theo luật Xì Dách, bạn cần ít nhất 16 điểm mới được dằn.', 'warning', 'Chưa đủ 16 điểm');
       return;
     }
     soundEffects.playOpenBowl();
@@ -292,31 +293,30 @@ export const XiDachGame: React.FC = () => {
   const pEval = evaluateHand(playerHand);
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-4">
-      {/* Top wallet bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-red-950/60 backdrop-blur-md p-3.5 rounded-2xl border border-amber-500/30">
-        <div>
-          <h2 className="text-sm sm:text-base font-black text-amber-200">🃏 Xì Dách (21 Điểm)</h2>
-          <p className="text-[11px] text-white/60">Xì Bàng x2 • Ngũ Linh x2 • Xì Dách x1.5</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-sm">
-            <Coins size={16} className="text-amber-400" />
-            <span>{coins.toLocaleString('vi-VN')} xu</span>
+    <div className="w-full max-w-2xl mx-auto space-y-2 sm:space-y-4">
+      {/* Slim wallet bar (no duplicate title on mobile) */}
+      <div className="flex items-center justify-between gap-2 bg-red-950/80 md:backdrop-blur-md px-3 py-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
+        <p className="text-[10px] sm:text-xs font-bold text-amber-200/90 truncate">
+          Xì Bàng x2 • Ngũ Linh x2 • Xì Dách x1.5
+        </p>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs sm:text-sm">
+            <Coins size={14} className="text-amber-400" />
+            <span>{coins.toLocaleString('vi-VN')}</span>
           </div>
           {!player.isGuest && !hasCheckedInToday && (
             <button
               onClick={() => setCheckInOpen(true)}
-              className="flex items-center gap-1 text-[11px] bg-amber-400 text-red-950 font-bold px-2.5 py-1 rounded-xl shadow"
+              className="flex items-center gap-1 text-[10px] bg-amber-400 text-red-950 font-bold px-2 py-0.5 rounded-xl shadow"
             >
-              <Gift size={12} /> +{nextCheckInReward}
+              <Gift size={11} /> +{nextCheckInReward}
             </button>
           )}
         </div>
       </div>
 
       {/* Felt table */}
-      <div className="relative rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-emerald-950 via-[#0d2e22] to-[#081c15] p-5 sm:p-7 shadow-2xl space-y-6">
+      <div className="relative rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-emerald-950 via-[#0d2e22] to-[#081c15] p-3 sm:p-7 shadow-2xl space-y-3 sm:space-y-6">
         {/* Dealer Area */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 border border-white/15 text-xs font-bold text-amber-200">
@@ -325,7 +325,7 @@ export const XiDachGame: React.FC = () => {
               <span className="text-yellow-300">• {handRankLabel(dealerHand)}</span>
             )}
           </div>
-          <div className="flex justify-center flex-wrap gap-2 min-h-[104px] sm:min-h-[116px] items-center">
+          <div className="flex justify-center flex-wrap gap-2 min-h-[82px] sm:min-h-[112px] items-center">
             {dealerHand.length === 0 ? (
               <p className="text-xs text-emerald-200/40">Chờ chia bài...</p>
             ) : (
@@ -339,8 +339,8 @@ export const XiDachGame: React.FC = () => {
         <div className="border-t border-amber-400/20" />
 
         {/* Player Area */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 border border-amber-400/30 text-xs font-bold text-white">
+        <div className="text-center space-y-1.5 sm:space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 sm:py-1 rounded-full bg-black/40 border border-amber-400/30 text-xs font-bold text-white">
             <span>🧑 {player.displayName}</span>
             {playerHand.length > 0 && (
               <span className={pEval.isBust ? 'text-rose-300' : 'text-yellow-300'}>
@@ -348,7 +348,7 @@ export const XiDachGame: React.FC = () => {
               </span>
             )}
           </div>
-          <div className="flex justify-center flex-wrap gap-2 min-h-[104px] sm:min-h-[116px] items-center">
+          <div className="flex justify-center flex-wrap gap-2 min-h-[82px] sm:min-h-[112px] items-center">
             {playerHand.length === 0 ? (
               <p className="text-xs text-emerald-200/40">Chọn mức cược và nhấn Chia Bài</p>
             ) : (

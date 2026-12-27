@@ -328,7 +328,7 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
           <span className="text-xs font-bold text-amber-300">🪙 Phòng Xóc Đĩa</span>
         </div>
 
-        <div className="rounded-3xl border border-amber-400/30 bg-black/45 backdrop-blur-xl p-5 space-y-4 shadow-2xl">
+        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-4 sm:p-5 space-y-4 shadow-2xl">
           <div className="grid grid-cols-2 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setLobbyTab('create')}

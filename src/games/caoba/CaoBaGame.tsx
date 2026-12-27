@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Coins, Gift, LogIn, RefreshCw, Sparkles, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
@@ -131,10 +132,12 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
 
   const handleDealSolo = () => {
     if (player.coins < betAmount) {
-      alert(
+      showGameNotice(
         player.isGuest
           ? 'Không đủ xu! F5 để nhận lại 500 xu hoặc đăng nhập Google nhận 10.000 xu.'
-          : 'Không đủ xu! Hãy giảm mức cược hoặc điểm danh nhận thưởng.'
+          : 'Không đủ xu! Hãy giảm mức cược hoặc điểm danh nhận thưởng.',
+        'error',
+        'Không đủ xu'
       );
       return;
     }
@@ -201,8 +204,8 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-red-950/60 backdrop-blur-md p-3.5 rounded-2xl border border-amber-500/30">
+    <div className="w-full max-w-2xl mx-auto space-y-2 sm:space-y-4">
+      <div className="flex items-center justify-between gap-1.5 bg-red-950/80 md:backdrop-blur-md p-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
         <div className="flex gap-1 bg-black/40 p-1 rounded-xl">
           <button
             onClick={() => {
@@ -211,17 +214,15 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
               setDealerHand([]);
               setResultMsg(null);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              !partyMode ? 'bg-amber-400 text-red-950 shadow' : 'text-amber-200/70'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!partyMode ? 'bg-amber-400 text-red-950 shadow' : 'text-amber-200/70'
+              }`}
           >
             🎴 Đấu Cái
           </button>
           <button
             onClick={() => setPartyMode(true)}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              partyMode ? 'bg-emerald-400 text-emerald-950 shadow' : 'text-emerald-200/70'
-            }`}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${partyMode ? 'bg-emerald-400 text-emerald-950 shadow' : 'text-emerald-200/70'
+              }`}
           >
             <Users size={13} /> Party 4 người
           </button>
@@ -244,18 +245,18 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
       </div>
 
       {!partyMode ? (
-        <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-rose-950 via-[#2a0710] to-[#140206] p-5 sm:p-7 shadow-2xl space-y-6">
+        <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-rose-950 via-[#2a0710] to-[#140206] p-3 sm:p-7 shadow-2xl space-y-3 sm:space-y-5">
           <div className="text-center">
-            <h2 className="text-xl font-black text-amber-200 font-serif-elegant">🎴 Bài Cào 3 Lá</h2>
-            <p className="text-[11px] text-white/60">Sáp x3 • Liêng x2 • Ba Tây x2 • So nút 0–9</p>
+            <h2 className="hidden sm:block text-xl font-black text-amber-200 font-serif-elegant">🎴 Bài Cào 3 Lá</h2>
+            <p className="text-[10px] sm:text-[11px] text-white/60">Sáp x3 • Liêng x2 • Ba Tây x2 • So nút 0–9</p>
           </div>
 
           {/* Dealer */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-1.5 sm:space-y-2">
             <p className="text-xs font-bold text-amber-200">
               🎩 Nhà Cái {revealed && dealerHand.length > 0 && `• ${evalCao(dealerHand).label}`}
             </p>
-            <div className="flex justify-center gap-2 min-h-[104px] items-center">
+            <div className="flex justify-center gap-2 min-h-[84px] sm:min-h-[104px] items-center">
               {dealerHand.length === 0 ? (
                 <p className="text-xs text-white/40">Chờ chia bài...</p>
               ) : (
@@ -267,11 +268,11 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
           <div className="border-t border-amber-400/20" />
 
           {/* Player */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-1.5 sm:space-y-2">
             <p className="text-xs font-bold text-white">
               🧑 {player.displayName} {playerHand.length > 0 && `• ${evalCao(playerHand).label}`}
             </p>
-            <div className="flex justify-center gap-2 min-h-[104px] items-center">
+            <div className="flex justify-center gap-2 min-h-[84px] sm:min-h-[104px] items-center">
               {playerHand.length === 0 ? (
                 <p className="text-xs text-white/40">Chọn mức cược & bấm Chia Bài</p>
               ) : (
@@ -282,13 +283,12 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
 
           {resultMsg && (
             <div
-              className={`p-3.5 rounded-2xl text-center text-sm font-black border animate-fadeIn ${
-                resultTone === 'win'
-                  ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100'
-                  : resultTone === 'push'
+              className={`p-3.5 rounded-2xl text-center text-sm font-black border animate-fadeIn ${resultTone === 'win'
+                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100'
+                : resultTone === 'push'
                   ? 'bg-amber-500/20 border-amber-400/40 text-amber-100'
                   : 'bg-rose-500/25 border-rose-400/50 text-rose-100'
-              }`}
+                }`}
             >
               {resultMsg}
             </div>
@@ -332,11 +332,10 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
                       setBetAmount(amt);
                     }}
                     disabled={player.coins < amt}
-                    className={`px-3 py-1.5 rounded-full text-xs font-black border disabled:opacity-35 ${
-                      betAmount === amt
-                        ? 'bg-amber-400 text-red-950 border-yellow-200'
-                        : 'bg-black/40 text-amber-200 border-amber-400/30'
-                    }`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-black border disabled:opacity-35 ${betAmount === amt
+                      ? 'bg-amber-400 text-red-950 border-yellow-200'
+                      : 'bg-black/40 text-amber-200 border-amber-400/30'
+                      }`}
                   >
                     {amt}
                   </button>
@@ -356,28 +355,28 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
           )}
         </div>
       ) : (
-        <div className="rounded-3xl border-2 border-emerald-400/35 bg-gradient-to-b from-emerald-950 via-[#0d261d] to-[#081712] p-5 shadow-2xl space-y-4">
-          <div className="text-center space-y-1">
-            <h2 className="text-xl font-black text-emerald-200 font-serif-elegant">
-              🎉 Bài Cào Party 4 Người
+        <div className="rounded-3xl border-2 border-emerald-400/35 bg-gradient-to-b from-emerald-950 via-[#0d261d] to-[#081712] p-3 sm:p-5 shadow-2xl space-y-2.5 sm:space-y-4">
+          <div className="text-center space-y-0.5">
+            <h2 className="text-sm sm:text-xl font-black text-emerald-200 font-serif-elegant">
+              🎉 Party 4 Người
             </h2>
-            <p className="text-xs text-white/65">Chia nhanh 4 tụ trên 1 máy để so nút ăn thua vui vẻ!</p>
+            <p className="text-[10px] sm:text-xs text-white/65">Chia nhanh 4 tụ trên 1 máy!</p>
           </div>
 
           {partyWinner && (
-            <div className="p-3 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-center text-sm font-black text-yellow-200">
+            <div className="p-2 sm:p-3 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-center text-xs sm:text-sm font-black text-yellow-200">
               🏆 Nhất bàn: {partyWinner}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-3">
             {partyHands.map((seat, i) => (
-              <div key={i} className="rounded-2xl bg-black/35 border border-white/15 p-3 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span>{seat.avatar} {seat.name}</span>
-                  <span className="text-amber-300">{evalCao(seat.hand).label}</span>
+              <div key={i} className="rounded-2xl bg-black/35 border border-white/15 p-2 sm:p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] sm:text-xs font-bold">
+                  <span className="truncate">{seat.avatar} {seat.name}</span>
+                  <span className="text-amber-300 shrink-0">{evalCao(seat.hand).label}</span>
                 </div>
-                <div className="flex justify-center gap-1.5">
+                <div className="flex justify-center gap-1 sm:gap-1.5 scale-90 sm:scale-100 origin-center">
                   {seat.hand.map((c) => (
                     <CardFace key={c.id} card={c} />
                   ))}

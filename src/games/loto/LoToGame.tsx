@@ -13,14 +13,16 @@ import {
   Trophy,
   Plus,
   LogIn,
-  Coins,
   Trash2,
   Ticket,
   Gift,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
 import { DailyCheckInModal } from '../../components/DailyCheckInModal';
+import { GameNoticePopup, type GameNotice, type NoticeVariant } from '../../components/GameNoticePopup';
 import { LoToCage } from './LoToCage';
 
 declare global {
@@ -392,6 +394,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   const [autoPlay, setAutoPlay] = useState(false);
   const [intervalSec, setIntervalSec] = useState(4);
   const [voiceOn, setVoiceOn] = useState(true);
+  const [sfxMuted, setSfxMuted] = useState(() => soundEffects.isMuted());
   const [voicePresetId, setVoicePresetId] = useState<string>('co-tu');
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
@@ -422,7 +425,24 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   const [tickets, setTickets] = useState<OwnedTicket[]>([]);
   const [roomPlayers, setRoomPlayers] = useState<{ id: string; name: string; avatar: string }[]>([]);
   const [winner, setWinner] = useState<{ name: string; rowIndex: number; ticketColor?: string } | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<GameNotice | null>(null);
+  const [falseKinhCount, setFalseKinhCount] = useState(0);
+  const [disqualified, setDisqualified] = useState(false);
+
+  const showNotice = (
+    message: string,
+    variant: NoticeVariant = 'warning',
+    title?: string,
+    autoCloseMs = 2600
+  ) => {
+    setNotice({
+      id: Date.now() + Math.random(),
+      title,
+      message,
+      variant,
+      autoCloseMs,
+    });
+  };
 
   const peerRef = useRef<any>(null);
   const connsRef = useRef<any[]>([]);
@@ -544,20 +564,24 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   }, [tickets, called]);
 
   const handleBuyTicket = () => {
-    setErrorMsg(null);
     if (tickets.length >= MAX_TICKETS) {
-      setErrorMsg(`Mỗi người chỉ được mua tối đa ${MAX_TICKETS} vé!`);
+      showNotice(`Mỗi người chỉ được mua tối đa ${MAX_TICKETS} vé!`, 'warning', 'Đã đủ vé');
       return;
     }
     if (called.length > 0) {
-      setErrorMsg('Ván đã bắt đầu kêu số — hãy đợi ván mới để mua vé nhé!');
+      showNotice('Ván đã bắt đầu kêu số — hãy đợi ván mới để mua vé nhé!', 'info', 'Đang quay số');
       return;
     }
     if (authPlayer.coins < TICKET_PRICE) {
       if (authPlayer.isGuest) {
-        setErrorMsg('Không đủ 100 xu! Chế độ Khách có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.');
+        showNotice(
+          'Không đủ 100 xu! Chế độ Khách có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.',
+          'error',
+          'Không đủ xu',
+          0
+        );
       } else {
-        setErrorMsg('Không đủ 100 xu! Hãy điểm danh nhận thưởng mỗi ngày nhé.');
+        showNotice('Không đủ 100 xu! Hãy điểm danh nhận thưởng mỗi ngày nhé.', 'error', 'Không đủ xu', 0);
       }
       return;
     }
@@ -594,6 +618,27 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   };
 
   const handleToggleMark = (ticketId: string, num: number) => {
+    if (disqualified) {
+      showNotice('Bạn đã bị phạt thua ván này do hô KINH khống 3 lần! Chờ ván mới nhé.', 'error', 'Đã bị loại (3/3)', 0);
+      return;
+    }
+    const ticket = tickets.find((t) => t.id === ticketId);
+    const alreadyMarked = ticket?.marked.includes(num) ?? false;
+
+    // Rule: Can only mark numbers that have actually been called!
+    if (!alreadyMarked && !calledRef.current.includes(num)) {
+      soundEffects.play('click');
+      showNotice(
+        calledRef.current.length === 0
+          ? 'Chưa quay lồng cầu số nào — chưa được đánh dấu đâu nha!'
+          : `Số ${num} chưa được kêu — chỉ đánh dấu số đã kêu thôi nha!`,
+        'warning',
+        calledRef.current.length === 0 ? 'Chưa kêu số' : `Chưa ra số ${num}`,
+        2200
+      );
+      return;
+    }
+
     soundEffects.play('click');
     setTickets((prev) =>
       prev.map((t) => {
@@ -608,8 +653,26 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   };
 
   const handleClaimKinh = () => {
-    setErrorMsg(null);
+    if (disqualified) {
+      showNotice('Bạn đã bị phạt thua ván này do hô KINH khống 3 lần! Chờ ván mới nhé.', 'error', 'Đã bị loại (3/3)', 0);
+      return;
+    }
     if (!winningTicketInfo) {
+      const nextCount = falseKinhCount + 1;
+      setFalseKinhCount(nextCount);
+
+      if (nextCount >= 3) {
+        setDisqualified(true);
+        showNotice(
+          'Hô KINH khống đủ 3/3 lần! Bạn đã bị phạt thua ván này — chờ ván mới nhé.',
+          'error',
+          'Bị phạt thua (3/3)',
+          0
+        );
+        speakVietnamese('Hô kinh khống ba lần, bạn đã bị phạt thua ván này!', voiceOn);
+        return;
+      }
+
       // Check if player marked a full row that includes uncalled numbers (playful real-life check!)
       const calledSet = new Set(called);
       for (const t of tickets) {
@@ -619,13 +682,23 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           if (nums.length > 0 && nums.every((n) => markedSet.has(n))) {
             const wrong = nums.filter((n) => !calledSet.has(n));
             if (wrong.length > 0) {
-              setErrorMsg(`Khoan đã! Số ${wrong.join(', ')} chưa được kêu đâu nha 😄`);
+              showNotice(
+                `Số ${wrong.join(', ')} chưa được kêu đâu nha! Đủ 3 lần bị phạt thua.`,
+                'warning',
+                `Hô KINH khống (${nextCount}/3)`,
+                0
+              );
               return;
             }
           }
         }
       }
-      setErrorMsg('Chưa đủ 1 hàng ngang (5 số đã kêu & tự đánh dấu) — dò kỹ lại nha!');
+      showNotice(
+        'Chưa đủ 1 hàng ngang 5 số đã kêu & đánh dấu! Đủ 3 lần bị phạt thua.',
+        'warning',
+        `Hô KINH khống (${nextCount}/3)`,
+        0
+      );
       return;
     }
 
@@ -664,8 +737,10 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setCalled([]);
     setLastNumber(null);
     setWinner(null);
-    setErrorMsg(null);
-    // Keep current ticket count & colors? Better clear so players buy fresh tickets for the new round!
+    setNotice(null);
+    setFalseKinhCount(0);
+    setDisqualified(false);
+    // Clear so players buy fresh tickets for the new round!
     setTickets([]);
 
     if (inOnlineRoom && isHost) {
@@ -691,6 +766,8 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setCalled([]);
     setLastNumber(null);
     setWinner(null);
+    setFalseKinhCount(0);
+    setDisqualified(false);
     setTickets([]);
     setConnStatus('Đang mở phòng Lô Tô...');
 
@@ -751,6 +828,8 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setCalled([]);
     setLastNumber(null);
     setWinner(null);
+    setFalseKinhCount(0);
+    setDisqualified(false);
     setTickets([]);
     setConnStatus(`Đang vào phòng ${code}...`);
 
@@ -812,7 +891,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           <span className="text-xs font-bold text-amber-300">🎟️ Phòng Lô Tô</span>
         </div>
 
-        <div className="rounded-3xl border border-amber-400/30 bg-black/45 backdrop-blur-xl p-5 space-y-4 shadow-2xl">
+        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-4 sm:p-5 space-y-4 shadow-2xl">
           <div className="grid grid-cols-2 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setRoomMode('create')}
@@ -896,47 +975,53 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     );
   }
 
+  const isHostInRoom = inOnlineRoom && isHost;
+  const useCompactCage = isHostInRoom || tickets.length > 0;
+
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-4">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-red-950/60 backdrop-blur-md p-3.5 rounded-2xl border border-amber-500/30">
-        <div className="flex items-center gap-2">
-          {inOnlineRoom && (
+    <div className="w-full max-w-3xl mx-auto space-y-2 sm:space-y-4">
+      {/* Single Unified Slim Top Bar (zero duplicate title, room button, or coins!) */}
+      <div className="flex items-center justify-between gap-2 bg-red-950/75 md:backdrop-blur-md px-2 py-1.5 sm:px-3.5 sm:py-2.5 rounded-2xl border border-amber-500/30">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {(onBack || inOnlineRoom) && (
             <button
               onClick={() => {
-                cleanupPeer();
-                setInOnlineRoom(false);
+                if (inOnlineRoom) {
+                  cleanupPeer();
+                  setInOnlineRoom(false);
+                }
                 if (onBack) onBack();
               }}
-              className="p-1.5 rounded-full bg-white/10 hover:bg-white/20"
-              title="Rời phòng"
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 shrink-0 active:scale-95"
+              title={inOnlineRoom ? 'Rời phòng' : 'Về Menu Game'}
+              aria-label={inOnlineRoom ? 'Rời phòng' : 'Về Menu Game'}
             >
               <ArrowLeft className="w-4 h-4 text-amber-300" />
             </button>
           )}
-          <div>
-            <h2 className="text-sm sm:text-base font-black text-amber-200 flex items-center gap-1.5">
-              🎟️ Kêu Lô Tô Đầu Xuân
+          <div className="min-w-0">
+            <h2 className="text-xs sm:text-base font-black text-amber-200 flex items-center gap-1.5 truncate">
+              <span className="truncate">🎟️ Lô Tô</span>
               {inOnlineRoom && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
                   {roomCode}
                 </span>
               )}
               {inOnlineRoom && isHost && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/25 text-yellow-200 border border-amber-300/40">
-                  🎩 Nhà Cái
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/25 text-yellow-200 border border-amber-300/40 shrink-0">
+                  🎩 Cái
                 </span>
               )}
             </h2>
-            <p className="text-[11px] text-white/60">
-              {inOnlineRoom
-                ? `${connStatus} • ${roomPlayers.length} người`
-                : 'Đọc số tự động giọng Việt • Bộ 60 số (1–60)'}
-            </p>
+            {inOnlineRoom && (
+              <p className="text-[10px] text-white/60 truncate">
+                {connStatus} • {roomPlayers.length} người
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 shrink-0">
           {!inOnlineRoom && (
             <button
               onClick={() => {
@@ -944,28 +1029,40 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
                 setAutoPlay(false);
                 setShowRoomLobby(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 active:scale-95 transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 active:scale-95 transition-all"
               title="Tạo hoặc vào phòng chơi chung nhiều người"
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Chơi chung</span>
+              <span>Phòng</span>
             </button>
           )}
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs">
-            <Coins className="w-3.5 h-3.5" />
-            <span>{authPlayer.coins.toLocaleString('vi-VN')} xu</span>
-          </div>
+          <button
+            onClick={() => {
+              const nextMuted = soundEffects.toggleMute();
+              setSfxMuted(nextMuted);
+              if (!nextMuted) soundEffects.play('coin');
+            }}
+            className={`w-8 h-8 flex items-center justify-center rounded-xl border transition-all active:scale-95 ${sfxMuted
+              ? 'bg-rose-950/60 border-rose-500/40 text-rose-300'
+              : 'bg-amber-500/20 border-amber-400/40 text-amber-300'
+              }`}
+            title={sfxMuted ? 'Bật âm thanh / mic' : 'Tắt âm thanh / mic'}
+            aria-label={sfxMuted ? 'Bật âm thanh / mic' : 'Tắt âm thanh / mic'}
+          >
+            {sfxMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
 
           <button
             onClick={() => setVoiceOn((v) => !v)}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border ${voiceOn
+            className={`w-8 h-8 flex items-center justify-center rounded-xl border transition-all active:scale-95 ${voiceOn
               ? 'bg-amber-400/20 border-amber-400/40 text-amber-200'
               : 'bg-white/5 border-white/15 text-white/50'
               }`}
+            title={voiceOn ? 'Tắt giọng đọc' : 'Bật giọng đọc'}
+            aria-label={voiceOn ? 'Tắt giọng đọc' : 'Bật giọng đọc'}
           >
-            {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{voiceOn ? 'Giọng đọc Bật' : 'Tắt giọng'}</span>
+            {voiceOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
           {inOnlineRoom && (
@@ -975,10 +1072,10 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-bold"
+              className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/10 text-xs font-bold"
+              title="Copy mã phòng"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-              <span className="hidden xs:inline">Mã</span>
             </button>
           )}
         </div>
@@ -998,67 +1095,75 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
         </div>
       )}
 
-      {/* Announcer Spinning Lồng Cầu Card */}
-      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4a0610] via-[#2a0309] to-[#160104] p-5 sm:p-6 shadow-2xl text-center space-y-4">
+      {/* Announcer Spinning Lồng Cầu Card (sticky on mobile for Nhà Cái so no scrolling needed to spin!) */}
+      <div
+        className={`rounded-2xl sm:rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#4a0610] via-[#2a0309] to-[#160104] ${useCompactCage ? 'p-2.5 sm:p-6 space-y-2 sm:space-y-4' : 'p-4 sm:p-6 space-y-3 sm:space-y-4'
+          } ${isHostInRoom ? 'sticky top-1 sm:static z-20' : ''} shadow-2xl text-center`}
+      >
         <LoToCage
           lastNumber={lastNumber}
           isSpinning={isSpinning}
           calledCount={called.length}
           maxNumber={MAX_NUMBER}
           callText={lastNumber ? getCallText(lastNumber) : 'Sẵn sàng quay lồng cầu số đầu tiên!'}
+          compact={useCompactCage}
         />
 
-        {/* Announcer Controls (Solo or Nhà Cái) */}
+        {/* Announcer Controls (Solo or Nhà Cái) — single neat row on mobile! */}
         {(!inOnlineRoom || isHost) ? (
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar">
             <button
               onClick={drawNextNumber}
               disabled={called.length >= MAX_NUMBER || !!winner || isSpinning}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950 font-black text-sm shadow-lg hover:brightness-110 active:scale-95 disabled:opacity-40"
+              className={`shrink-0 inline-flex items-center justify-center gap-1 ${useCompactCage ? 'px-3.5 py-1.5 text-xs sm:px-6 sm:py-2.5 sm:text-sm' : 'px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm'
+                } rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950 font-black shadow-lg hover:brightness-110 active:scale-95 disabled:opacity-40`}
             >
-              <Sparkles className="w-4 h-4" />
-              {isSpinning ? 'Đang quay...' : '🎡 Quay Lồng Cầu'}
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              {isSpinning ? 'Quay...' : 'Quay'}
             </button>
 
             <button
               onClick={() => setAutoPlay((a) => !a)}
               disabled={called.length >= MAX_NUMBER || !!winner}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full font-bold text-xs border transition-all disabled:opacity-40 ${autoPlay
-                ? 'bg-rose-600 text-white border-rose-400'
-                : 'bg-white/10 hover:bg-white/20 text-amber-200 border-amber-400/30'
+              className={`shrink-0 inline-flex items-center gap-1 ${useCompactCage ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs' : 'px-3.5 py-2 text-xs sm:px-4 sm:py-2.5'
+                } rounded-full font-bold border transition-all disabled:opacity-40 ${autoPlay
+                  ? 'bg-rose-600 text-white border-rose-400'
+                  : 'bg-white/10 hover:bg-white/20 text-amber-200 border-amber-400/30'
                 }`}
             >
-              {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {autoPlay ? 'Dừng tự động' : `Tự quay (${intervalSec}s)`}
+              {autoPlay ? <Pause className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
+              {autoPlay ? 'Dừng' : 'Tự quay'}
             </button>
 
             <select
               value={intervalSec}
               onChange={(e) => setIntervalSec(Number(e.target.value))}
-              className="px-2.5 py-2 rounded-full bg-black/50 border border-white/15 text-xs text-amber-200 font-bold outline-none"
+              className={`shrink-0 ${useCompactCage ? 'px-2 py-1.5 text-[11px] sm:px-2.5 sm:py-2 sm:text-xs' : 'px-2 py-2 text-xs'
+                } rounded-full bg-black/50 border border-white/15 text-amber-200 font-bold outline-none`}
             >
-              <option value={3}>3 giây</option>
-              <option value={4}>4 giây</option>
-              <option value={6}>6 giây</option>
-              <option value={8}>8 giây</option>
+              <option value={3}>3s</option>
+              <option value={4}>4s</option>
+              <option value={6}>6s</option>
+              <option value={8}>8s</option>
             </select>
 
             <button
               onClick={handleNewRound}
-              className="inline-flex items-center gap-1 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/85 text-xs font-bold border border-white/15"
+              className={`shrink-0 inline-flex items-center gap-1 ${useCompactCage ? 'px-2.5 py-1.5 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs' : 'px-3 py-2 text-xs sm:px-4 sm:py-2.5'
+                } rounded-full bg-white/10 hover:bg-white/20 text-white/85 font-bold border border-white/15`}
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Ván mới
+              <RefreshCw className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Ván mới
             </button>
           </div>
         ) : (
-          <p className="text-xs font-semibold text-emerald-200/80">
+          <p className="text-[11px] sm:text-xs font-semibold text-emerald-200/80">
             🎩 Chờ Nhà Cái quay lồng cầu và lắng nghe số được kêu...
           </p>
         )}
 
-        {/* Voice Style Selector */}
+        {/* Voice Style Selector (collapsed cleanly on compact mobile calling view) */}
         {voiceOn && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-white/10">
+          <div className={`${useCompactCage ? 'hidden sm:flex' : 'flex'} flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-white/10`}>
             <select
               value={voicePresetId}
               onChange={(e) => {
@@ -1112,17 +1217,17 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           </div>
         )}
 
-        {/* Recent called numbers */}
+        {/* Recent called numbers (single scrollable strip on mobile to save height!) */}
         {called.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-1.5 pt-2 border-t border-white/10">
+          <div className="flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 pt-1.5 sm:pt-2 border-t border-white/10 overflow-x-auto no-scrollbar sm:flex-wrap">
             {[...called]
               .reverse()
               .slice(0, 12)
               .map((num, idx) => (
                 <span
                   key={num}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black border ${idx === 0
-                    ? 'bg-amber-400 text-red-950 border-yellow-100 scale-110 shadow'
+                  className={`shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-black border ${idx === 0
+                    ? 'bg-amber-400 text-red-950 border-yellow-100 scale-105 shadow'
                     : 'bg-white/10 text-amber-100 border-white/15'
                     }`}
                 >
@@ -1133,9 +1238,9 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
         )}
       </div>
 
-      {/* Ticket Shop (Max 2 tickets, independent colors) — hidden for Nhà Cái in room mode & once calling starts */}
-      {!(inOnlineRoom && isHost) && called.length === 0 && (
-        <div className="rounded-3xl border border-amber-400/35 bg-black/45 backdrop-blur-md p-4 sm:p-5 shadow-xl space-y-3">
+      {/* Ticket Shop (Max 2 tickets, independent colors) — hidden for Nhà Cái, once calling starts, OR when already holding max 2 tickets */}
+      {!(inOnlineRoom && isHost) && called.length === 0 && tickets.length < MAX_TICKETS && (
+        <div className="rounded-3xl border border-amber-400/35 bg-black/70 md:backdrop-blur-md p-3.5 sm:p-5 shadow-xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Ticket className="w-4 h-4 text-amber-300" />
@@ -1148,29 +1253,30 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
             </span>
           </div>
 
-          {/* Color Swatches */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-white/65 font-semibold">Chọn màu vé:</span>
-            {TICKET_COLORS.map((c) => {
-              const active = selectedColorId === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    soundEffects.play('click');
-                    setSelectedColorId(c.id);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all active:scale-95 ${active
-                    ? 'bg-white/20 border-white text-white ring-2 ring-amber-400/70'
-                    : 'bg-white/5 border-white/15 text-white/75 hover:bg-white/10'
-                    }`}
-                >
-                  <span className={`w-3 h-3 rounded-full ${c.swatch} border border-white/50`} />
-                  <span>{c.label}</span>
-                </button>
-              );
-            })}
+          {/* Color Swatches (dots only to stay super compact on mobile!) */}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-white/65 font-semibold shrink-0">Màu vé:</span>
+            <div className="flex items-center gap-2">
+              {TICKET_COLORS.map((c) => {
+                const active = selectedColorId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.play('click');
+                      setSelectedColorId(c.id);
+                    }}
+                    title={c.label}
+                    aria-label={c.label}
+                    className={`w-7 h-7 rounded-full ${c.swatch} border-2 transition-all active:scale-90 ${active
+                      ? 'border-white scale-110 ring-2 ring-amber-400/80 shadow-md'
+                      : 'border-white/30 opacity-75 hover:opacity-100'
+                      }`}
+                  />
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1208,17 +1314,14 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
             )}
           </div>
 
-          {errorMsg && (
-            <p className="text-xs text-rose-300 font-semibold">{errorMsg}</p>
-          )}
         </div>
       )}
 
       {/* Nhà Cái Master Board (1–60) in online room mode, OR Player Owned Tickets */}
       {inOnlineRoom && isHost ? (
-        <div className="rounded-3xl border border-amber-400/35 bg-black/45 backdrop-blur-md p-4 sm:p-5 shadow-xl space-y-3">
+        <div className="rounded-2xl sm:rounded-3xl border border-amber-400/35 bg-black/55 md:backdrop-blur-md p-2.5 sm:p-5 shadow-xl space-y-2 sm:space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-amber-200">
+            <h3 className="text-xs sm:text-sm font-black text-amber-200">
               🎩 Bảng Số Nhà Cái (1–60)
             </h3>
             <span className="text-[11px] font-bold text-emerald-300">
@@ -1232,11 +1335,11 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
               return (
                 <div
                   key={num}
-                  className={`h-8 sm:h-9 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black border transition-all ${isLast
-                      ? 'bg-yellow-300 text-red-950 border-white scale-110 shadow-md z-10'
-                      : hit
-                        ? 'bg-emerald-500/80 text-emerald-950 border-emerald-300'
-                        : 'bg-white/5 text-white/35 border-white/10'
+                  className={`h-7 sm:h-9 rounded-md sm:rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black border transition-all ${isLast
+                    ? 'bg-yellow-300 text-red-950 border-white scale-105 shadow-md z-10'
+                    : hit
+                      ? 'bg-emerald-500/80 text-emerald-950 border-emerald-300'
+                      : 'bg-white/5 text-white/35 border-white/10'
                     }`}
                 >
                   {num}
@@ -1246,7 +1349,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           </div>
         </div>
       ) : tickets.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-amber-400/30 bg-white/[0.03] p-8 text-center space-y-1">
+        <div className="rounded-3xl border border-dashed border-amber-400/30 bg-white/[0.03] p-6 sm:p-8 text-center space-y-1">
           <p className="text-3xl">🎟️</p>
           <p className="text-sm font-bold text-amber-200">Bạn chưa mua vé nào!</p>
           <p className="text-xs text-white/55">
@@ -1254,27 +1357,44 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Player Chalk / Marker Selector */}
-          <div className="flex flex-wrap items-center justify-center gap-2 bg-black/40 border border-white/10 rounded-2xl px-3 py-2">
-            <span className="text-[11px] font-bold text-amber-200">🖍️ Cục phấn của bạn:</span>
-            {CHALK_STYLES.map((cs) => (
-              <button
-                key={cs.id}
-                type="button"
-                onClick={() => {
-                  soundEffects.play('click');
-                  setChalkId(cs.id);
-                }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all active:scale-95 ${chalkId === cs.id
+        <div className="space-y-1.5 sm:space-y-3">
+          {/* Player Chalk / Marker Selector + Hô KINH button on the right (no wasted space below Vé #2!) */}
+          <div className="flex items-center justify-between gap-1.5 bg-black/55 border border-white/10 rounded-xl sm:rounded-2xl px-2 py-1 sm:px-3 sm:py-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+              <span className="shrink-0 text-[10px] sm:text-[11px] font-bold text-amber-200">🖍️</span>
+              {CHALK_STYLES.map((cs) => (
+                <button
+                  key={cs.id}
+                  type="button"
+                  onClick={() => {
+                    soundEffects.play('click');
+                    setChalkId(cs.id);
+                  }}
+                  className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold border transition-all active:scale-95 ${chalkId === cs.id
                     ? 'bg-white/20 border-white text-white ring-1 ring-amber-300'
                     : 'bg-white/5 border-white/10 text-white/65 hover:bg-white/10'
-                  }`}
-              >
-                <span className={`w-3 h-3 rounded-full ${cs.swatch} border border-white/60`} />
-                <span>{cs.label}</span>
-              </button>
-            ))}
+                    }`}
+                >
+                  <span className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full ${cs.swatch} border border-white/60`} />
+                  <span>{cs.label.replace('Phấn ', '').replace('Hạt ', '')}</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={handleClaimKinh}
+              disabled={!!winner || disqualified}
+              className={`shrink-0 px-3 py-1 sm:px-4 sm:py-1.5 rounded-full font-black text-[11px] sm:text-xs uppercase tracking-wide shadow-md transition-all active:scale-95 border disabled:opacity-45 ${disqualified
+                  ? 'bg-stone-800 text-rose-300 border-rose-500/40 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-rose-600 to-red-600 text-white border-rose-300/40 hover:brightness-110'
+                }`}
+            >
+              {disqualified
+                ? '🚫 Bị loại (3/3)'
+                : falseKinhCount > 0
+                  ? `🎉 Hô KINH! (${falseKinhCount}/3)`
+                  : '🎉 Hô KINH!'}
+            </button>
           </div>
 
           {tickets.map((t, tIdx) => {
@@ -1285,24 +1405,25 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
             return (
               <div
                 key={t.id}
-                className={`rounded-3xl border-2 ${theme.cardBorder} bg-gradient-to-b ${theme.cardBg} p-4 sm:p-5 shadow-xl space-y-3`}
+                className={`rounded-2xl sm:rounded-3xl border-2 ${theme.cardBorder} bg-gradient-to-b ${theme.cardBg} p-1.5 sm:p-4 shadow-xl space-y-1 sm:space-y-2.5`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-3.5 h-3.5 rounded-full ${theme.swatch} border border-white/60`} />
-                    <h3 className={`text-sm font-black ${theme.titleText}`}>
-                      Vé #{tIdx + 1} • {theme.label}
+                <div className="flex items-center justify-between gap-1.5 px-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full ${theme.swatch} border border-white/60 shrink-0`} />
+                    <h3 className={`text-[11px] sm:text-sm font-black truncate ${theme.titleText}`}>
+                      Vé #{tIdx + 1}
+                      <span className="hidden sm:inline"> • {theme.label}</span>
                     </h3>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     {/* Quick color switch per ticket */}
                     {TICKET_COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleChangeTicketColor(t.id, c.id)}
-                        className={`w-4 h-4 rounded-full ${c.swatch} border ${c.id === t.colorId ? 'border-white scale-125' : 'border-white/30 opacity-60 hover:opacity-100'
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full ${c.swatch} border ${c.id === t.colorId ? 'border-white scale-125' : 'border-white/30 opacity-60 hover:opacity-100'
                           } transition-all`}
                         title={`Đổi sang màu ${c.label}`}
                       />
@@ -1311,28 +1432,28 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
                     {called.length === 0 && (
                       <button
                         onClick={() => handleRefundTicket(t.id)}
-                        className="ml-2 p-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30"
+                        className="ml-1 p-1 sm:p-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30"
                         title="Trả vé (hoàn 100 xu)"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       </button>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <div className="w-full space-y-1">
+                  <div className="w-full space-y-[3px] sm:space-y-1">
                     {t.grid.map((row, rIdx) => (
                       <div
                         key={rIdx}
-                        className="grid grid-cols-6 gap-1.5 sm:gap-2 p-1 sm:p-1.5 rounded-xl border border-white/10 bg-black/25"
+                        className="grid grid-cols-6 gap-[3px] sm:gap-2 p-[2px] sm:p-1.5 rounded-lg sm:rounded-xl border border-white/10 bg-black/25"
                       >
                         {row.map((cell, cIdx) => {
                           if (cell === null) {
                             return (
                               <div
                                 key={cIdx}
-                                className={`h-12 sm:h-14 rounded-lg sm:rounded-xl border ${theme.blankCell}`}
+                                className={`h-[29px] sm:h-12 md:h-14 rounded-md sm:rounded-xl border ${theme.blankCell}`}
                               />
                             );
                           }
@@ -1342,12 +1463,12 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
                             <button
                               key={cIdx}
                               onClick={() => handleToggleMark(t.id, cell)}
-                              className={`relative h-12 sm:h-14 rounded-lg sm:rounded-xl font-black text-base sm:text-lg border transition-all active:scale-95 ${isMarked ? activeChalk.markClass : theme.numberCell
+                              className={`relative h-[29px] sm:h-12 md:h-14 rounded-md sm:rounded-xl font-black text-sm sm:text-base md:text-lg border transition-all active:scale-95 flex items-center justify-center leading-none ${isMarked ? activeChalk.markClass : theme.numberCell
                                 }`}
                             >
                               <span className="relative z-10">{cell}</span>
                               {isMarked && (
-                                <span className="absolute top-0.5 right-1 text-[11px] leading-none font-black opacity-95 pointer-events-none select-none">
+                                <span className="absolute top-[1px] right-[2px] sm:top-0.5 sm:right-1 text-[9px] sm:text-[11px] leading-none font-black opacity-95 pointer-events-none select-none">
                                   {activeChalk.symbol}
                                 </span>
                               )}
@@ -1361,20 +1482,6 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
               </div>
             );
           })}
-
-          {called.length > 0 && errorMsg && (
-            <p className="text-xs text-rose-300 text-center font-semibold">{errorMsg}</p>
-          )}
-
-          <div className="flex justify-center pt-1">
-            <button
-              onClick={handleClaimKinh}
-              disabled={!!winner}
-              className="px-8 py-3 rounded-full font-black text-sm uppercase tracking-wider shadow-lg transition-all active:scale-95 bg-gradient-to-r from-rose-600 to-red-600 text-white hover:brightness-110 disabled:opacity-40"
-            >
-              🎉 Hô KINH!
-            </button>
-          </div>
         </div>
       )}
 
@@ -1395,6 +1502,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
       )}
 
       <DailyCheckInModal isOpen={checkInOpen} onClose={() => setCheckInOpen(false)} />
+      <GameNoticePopup notice={notice} onClose={() => setNotice(null)} />
     </div>
   );
 };

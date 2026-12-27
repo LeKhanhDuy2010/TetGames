@@ -528,7 +528,7 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
           <span className="text-xs font-bold text-emerald-300">🃏 Phòng Xì Dách</span>
         </div>
 
-        <div className="rounded-3xl border border-amber-400/30 bg-black/45 backdrop-blur-xl p-5 space-y-4 shadow-2xl">
+        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-4 sm:p-5 space-y-4 shadow-2xl">
           <div className="grid grid-cols-3 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setLobbyTab('create')}

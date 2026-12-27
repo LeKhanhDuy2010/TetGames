@@ -13,6 +13,7 @@ import {
   Volume2,
   VolumeX,
   Shuffle,
+  EyeOff,
 } from 'lucide-react';
 import {
   VOCAL_TET_SONGS,
@@ -70,6 +71,35 @@ export const TetMusicPlayer: React.FC = () => {
   const [volume, setVolume] = useState(65); // 0..100
   const [isMuted, setIsMuted] = useState(false);
   const [shuffleOn, setShuffleOn] = useState(true);
+  const [isDiscHidden, setIsDiscHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tet_music_disc_hidden') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [discPos, setDiscPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = localStorage.getItem('tet_music_pos_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+  const discBtnRef = useRef<HTMLButtonElement | null>(null);
   const userStoppedRef = useRef(false);
   const unlockedRef = useRef(false);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -82,6 +112,92 @@ export const TetMusicPlayer: React.FC = () => {
       win.postMessage(JSON.stringify({ event: 'command', func: muted || vol === 0 ? 'mute' : 'unMute', args: [] }), '*');
     } catch {
       // ignore postMessage errors
+    }
+  };
+
+  useEffect(() => {
+    const onVisibilityEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ hidden?: boolean; openPanel?: boolean }>).detail;
+      if (typeof detail?.hidden === 'boolean') {
+        setIsDiscHidden(detail.hidden);
+        try {
+          localStorage.setItem('tet_music_disc_hidden', detail.hidden ? '1' : '0');
+        } catch {
+          // ignore
+        }
+        if (detail.hidden) setIsExpanded(false);
+        if (!detail.hidden && detail.openPanel) setIsExpanded(true);
+      }
+    };
+    window.addEventListener('tet-music-disc-visibility', onVisibilityEvent);
+    return () => window.removeEventListener('tet-music-disc-visibility', onVisibilityEvent);
+  }, []);
+
+  const hideDisc = () => {
+    setIsExpanded(false);
+    setIsDiscHidden(true);
+    try {
+      localStorage.setItem('tet_music_disc_hidden', '1');
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(
+      new CustomEvent('tet-music-disc-visibility', { detail: { hidden: true } })
+    );
+  };
+
+  const clampPos = (x: number, y: number, size = 56) => {
+    const maxX = Math.max(8, window.innerWidth - size - 8);
+    const maxY = Math.max(8, window.innerHeight - size - 8);
+    return {
+      x: Math.max(8, Math.min(maxX, x)),
+      y: Math.max(8, Math.min(maxY, y)),
+    };
+  };
+
+  const handleDiscPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleDiscPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const st = dragRef.current;
+    if (!st) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (!st.moved && Math.hypot(dx, dy) > 6) {
+      st.moved = true;
+    }
+    if (st.moved) {
+      const next = clampPos(st.origX + dx, st.origY + dy, e.currentTarget.offsetWidth || 52);
+      setDiscPos(next);
+    }
+  };
+
+  const handleDiscPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const st = dragRef.current;
+    dragRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (!st) return;
+    if (st.moved && discPos) {
+      try {
+        localStorage.setItem('tet_music_pos_v1', JSON.stringify(discPos));
+      } catch {
+        // ignore
+      }
+    } else if (!st.moved) {
+      setIsExpanded((prev) => !prev);
     }
   };
 
@@ -262,28 +378,37 @@ export const TetMusicPlayer: React.FC = () => {
     <>
       <audio ref={audioElRef} src={activeMp3Url || undefined} loop />
 
-      {/* Floating Disc Button & Unified Panel (iframe never overlaps controls!) */}
-      <div className="fixed bottom-[4.25rem] md:bottom-4 right-3 sm:right-4 z-40 flex flex-col items-end gap-2">
-        <div
-          className={
-            isExpanded
-              ? 'w-[calc(100vw-1.5rem)] max-w-[340px] max-h-[calc(100vh-10rem)] overflow-y-auto rounded-3xl border border-amber-400/35 bg-[#22040a]/95 backdrop-blur-xl shadow-2xl p-3.5 text-white animate-fadeIn space-y-2.5'
-              : 'sr-only pointer-events-none'
-          }
-        >
+      {/* Floating Panel (always anchored neatly in viewport even if disc is dragged!) */}
+      <div
+        className={
+          isExpanded
+            ? 'fixed bottom-4 right-3 sm:right-4 z-50 w-[calc(100vw-1.5rem)] max-w-[340px] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl border border-amber-400/35 bg-[#22040a]/95 md:backdrop-blur-xl shadow-2xl p-3.5 text-white animate-fadeIn space-y-2.5'
+            : 'sr-only pointer-events-none'
+        }
+      >
           {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Music className="w-4 h-4 text-amber-300" />
-              <span className="text-sm font-black text-amber-200">Kho Nhạc Tết Có Lời</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Music className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="text-sm font-black text-amber-200 truncate">Kho Nhạc Tết Có Lời</span>
             </div>
-            <button
-              onClick={() => setIsExpanded(false)}
-              className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white/75"
-              aria-label="Thu gọn"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={hideDisc}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/10 hover:bg-rose-500/30 text-[10px] font-bold text-white/80"
+                title="Ẩn đĩa nhạc nổi (bật lại trong Cài đặt)"
+              >
+                <EyeOff className="w-3 h-3" />
+                <span>Ẩn đĩa</span>
+              </button>
+              <button
+                onClick={() => setIsExpanded(false)}
+                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-white/75"
+                aria-label="Thu gọn"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Embedded YouTube Player (always stays mounted inside flow — zero overlap!) */}
@@ -532,16 +657,28 @@ export const TetMusicPlayer: React.FC = () => {
             ))}
         </div>
 
-        {/* Spinning Vinyl Disc Toggle Button */}
+      {/* Draggable Floating Spinning Vinyl Disc Button */}
+      {!isDiscHidden && (
         <button
-          onClick={() => setIsExpanded((e) => !e)}
-          className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[2px] shadow-[0_8px_24px_rgba(0,0,0,0.65)] transition-transform active:scale-95 hover:scale-105 ${
+          ref={discBtnRef}
+          onPointerDown={handleDiscPointerDown}
+          onPointerMove={handleDiscPointerMove}
+          onPointerUp={handleDiscPointerUp}
+          onPointerCancel={handleDiscPointerUp}
+          style={
+            discPos
+              ? { left: discPos.x, top: discPos.y, touchAction: 'none' }
+              : { touchAction: 'none' }
+          }
+          className={`fixed z-40 ${
+            discPos ? '' : 'bottom-[4.25rem] md:bottom-4 right-3 sm:right-4'
+          } w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[2px] shadow-[0_8px_24px_rgba(0,0,0,0.65)] transition-transform active:scale-95 hover:scale-105 cursor-grab active:cursor-grabbing ${
             isPlaying
               ? 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-red-500 shadow-[0_0_20px_rgba(245,158,11,0.55)]'
               : 'bg-gradient-to-tr from-amber-500/60 to-red-900/80'
           }`}
-          title={activeTitle ? `Kho Nhạc Tết • ${activeTitle}` : 'Kho Nhạc Tết'}
-          aria-label="Mở Kho Nhạc Tết"
+          title="Chạm để mở nhạc • Kéo để di chuyển"
+          aria-label="Mở Kho Nhạc Tết (có thể kéo di chuyển)"
         >
           <div
             className={`w-full h-full rounded-full bg-[radial-gradient(circle_at_center,#111_0%,#262626_28%,#0d0d0d_32%,#222_52%,#0a0a0a_56%,#1f1f1f_78%,#000_100%)] flex items-center justify-center relative overflow-hidden ${
@@ -563,7 +700,7 @@ export const TetMusicPlayer: React.FC = () => {
             </span>
           )}
         </button>
-      </div>
+      )}
     </>
   );
 };

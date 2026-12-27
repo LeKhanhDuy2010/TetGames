@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Coins, Gift, LogIn, Sparkles } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { soundEffects } from '../tet/soundEffects';
@@ -33,7 +34,11 @@ export const XocDiaGame: React.FC = () => {
   const placeBet = (key: BetKey) => {
     if (status === 'shaking') return;
     if (player.coins < chip) {
-      alert(player.isGuest ? 'Hết xu! F5 để nhận lại 500 xu hoặc đăng nhập Google.' : 'Không đủ xu!');
+      showGameNotice(
+        player.isGuest ? 'Hết xu! F5 để nhận lại 500 xu hoặc đăng nhập Google.' : 'Không đủ xu!',
+        'error',
+        'Không đủ xu'
+      );
       return;
     }
     soundEffects.playCoin();
@@ -109,45 +114,41 @@ export const XocDiaGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-red-950/60 p-3.5 rounded-2xl border border-amber-500/30">
-        <div>
-          <h2 className="text-sm sm:text-base font-black text-amber-200">🪙 Xóc Đĩa Chẵn / Lẻ</h2>
-          <p className="text-[11px] text-white/60">4 đồng xu • Đỏ & Trắng</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-sm">
-            <Coins size={16} />
-            <span>{player.coins.toLocaleString('vi-VN')} xu</span>
+    <div className="w-full max-w-2xl mx-auto space-y-2 sm:space-y-4">
+      <div className="flex items-center justify-between gap-2 bg-red-950/75 px-3 py-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
+        <p className="text-[11px] sm:text-xs font-bold text-amber-200/90">4 đồng xu • Đỏ & Trắng</p>
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs sm:text-sm">
+            <Coins size={14} />
+            <span>{player.coins.toLocaleString('vi-VN')}</span>
           </div>
           {!player.isGuest && !hasCheckedInToday && (
             <button
               onClick={() => setCheckInOpen(true)}
-              className="flex items-center gap-1 text-[11px] bg-amber-400 text-red-950 font-bold px-2.5 py-1 rounded-xl"
+              className="flex items-center gap-1 text-[10px] bg-amber-400 text-red-950 font-bold px-2 py-0.5 rounded-xl"
             >
-              <Gift size={12} /> +{nextCheckInReward}
+              <Gift size={11} /> +{nextCheckInReward}
             </button>
           )}
         </div>
       </div>
 
       {/* Bowl & Coins */}
-      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-red-900/75 via-[#26050a] to-[#120104] p-6 text-center space-y-5 shadow-2xl">
-        <div className="relative mx-auto w-56 h-32 rounded-[50%] border-4 border-amber-400/70 bg-gradient-to-b from-amber-950 to-black flex items-center justify-center shadow-inner">
+      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-red-900/75 via-[#26050a] to-[#120104] p-3 sm:p-6 text-center space-y-2.5 sm:space-y-4 shadow-2xl">
+        <div className="relative mx-auto w-44 h-24 sm:w-56 sm:h-32 rounded-[50%] border-4 border-amber-400/70 bg-gradient-to-b from-amber-950 to-black flex items-center justify-center shadow-inner">
           {status === 'shaking' ? (
-            <div className="w-40 h-28 rounded-[50%] bg-gradient-to-b from-amber-200 via-amber-500 to-amber-800 border-2 border-yellow-100 shadow-2xl flex items-center justify-center animate-bounce">
-              <span className="text-red-950 font-black text-sm">ĐANG XÓC...</span>
+            <div className="w-32 h-20 sm:w-40 sm:h-28 rounded-[50%] bg-gradient-to-b from-amber-200 via-amber-500 to-amber-800 border-2 border-yellow-100 shadow-2xl flex items-center justify-center animate-bounce">
+              <span className="text-red-950 font-black text-xs sm:text-sm">ĐANG XÓC...</span>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               {coinsResult.map((c, idx) => (
                 <div
                   key={idx}
-                  className={`w-11 h-11 rounded-full border-2 shadow-lg flex items-center justify-center font-black text-xs transition-all ${
-                    c === 'red'
+                  className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 shadow-lg flex items-center justify-center font-black text-[10px] sm:text-xs transition-all ${c === 'red'
                       ? 'bg-gradient-to-br from-rose-400 to-red-700 border-amber-200 text-white'
                       : 'bg-gradient-to-br from-white to-stone-200 border-amber-400 text-red-900'
-                  }`}
+                    }`}
                 >
                   {c === 'red' ? 'ĐỎ' : 'TR'}
                 </div>
@@ -162,11 +163,10 @@ export const XocDiaGame: React.FC = () => {
             {history.map((h, i) => (
               <span
                 key={i}
-                className={`w-6 h-6 rounded-full text-[10px] font-black flex items-center justify-center border ${
-                  h === 'C'
+                className={`w-6 h-6 rounded-full text-[10px] font-black flex items-center justify-center border ${h === 'C'
                     ? 'bg-red-500/80 text-white border-red-300'
                     : 'bg-white/90 text-red-950 border-amber-300'
-                }`}
+                  }`}
               >
                 {h}
               </span>
@@ -204,9 +204,8 @@ export const XocDiaGame: React.FC = () => {
             <button
               key={c}
               onClick={() => setChip(c)}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border ${
-                chip === c ? 'bg-amber-400 text-red-950 border-yellow-100' : 'bg-black/40 text-amber-200 border-white/15'
-              }`}
+              className={`px-3 py-1.5 rounded-full text-xs font-black border ${chip === c ? 'bg-amber-400 text-red-950 border-yellow-100' : 'bg-black/40 text-amber-200 border-white/15'
+                }`}
             >
               +{c}
             </button>
@@ -214,7 +213,7 @@ export const XocDiaGame: React.FC = () => {
         </div>
 
         {/* Bet board */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2.5">
           {BET_OPTIONS.map((opt) => {
             const placed = bets[opt.key] || 0;
             return (
@@ -222,13 +221,12 @@ export const XocDiaGame: React.FC = () => {
                 key={opt.key}
                 onClick={() => placeBet(opt.key)}
                 disabled={status === 'shaking' || (player.coins < chip && placed === 0)}
-                className={`relative p-3 rounded-2xl border transition-all active:scale-95 ${
-                  placed > 0
+                className={`relative p-2 sm:p-3 rounded-2xl border transition-all active:scale-95 ${placed > 0
                     ? 'bg-amber-500/25 border-amber-300 shadow-lg'
                     : 'bg-black/35 border-white/15 hover:border-amber-400/50'
-                }`}
+                  }`}
               >
-                <p className="text-sm font-black text-white">{opt.label}</p>
+                <p className="text-xs sm:text-sm font-black text-white">{opt.label}</p>
                 <p className="text-[10px] text-amber-200/75">{opt.sub}</p>
                 {placed > 0 && (
                   <span className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-amber-400 text-red-950 text-[10px] font-black shadow">
@@ -240,19 +238,19 @@ export const XocDiaGame: React.FC = () => {
           })}
         </div>
 
-        <div className="flex justify-center gap-3">
+        <div className="flex justify-center gap-2 sm:gap-3">
           <button
             onClick={handleShake}
             disabled={status === 'shaking' || isOutOfCoins}
-            className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950 font-black text-sm shadow-lg active:scale-95 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-6 py-2 sm:px-8 sm:py-3 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-red-950 font-black text-xs sm:text-sm shadow-lg active:scale-95 disabled:opacity-40"
           >
-            <Sparkles size={16} />
+            <Sparkles size={15} />
             {status === 'shaking' ? 'Đang xóc...' : 'Xóc Đĩa & Mở Bát'}
           </button>
           {totalBet > 0 && status !== 'shaking' && (
             <button
               onClick={clearBets}
-              className="px-4 py-3 rounded-full bg-white/10 text-xs font-bold border border-white/20"
+              className="px-3.5 py-2 sm:px-4 sm:py-3 rounded-full bg-white/10 text-xs font-bold border border-white/20"
             >
               Hủy cược
             </button>

@@ -144,7 +144,7 @@ const BauCuaArena3D: React.FC<BauCuaArena3DProps> = ({
           </div>
 
           {/* Subtitle / Status Text */}
-          <div className="mt-3 bg-black/60 backdrop-blur-sm px-3.5 py-1 rounded-full border border-amber-400/40 shadow">
+          <div className="mt-3 bg-black/75 md:backdrop-blur-sm px-3.5 py-1 rounded-full border border-amber-400/40 shadow">
             {countdown > 0 ? (
               <span className="text-[11px] sm:text-xs font-black text-amber-300 tracking-wide uppercase animate-pulse">
                 Đang Lắc: {countdown}s (Đặt thêm!)

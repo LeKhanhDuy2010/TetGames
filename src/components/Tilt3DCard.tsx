@@ -60,7 +60,7 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({
       style={{
         transform: isHovering ? transform : undefined,
         transformStyle: isHovering ? 'preserve-3d' : undefined,
-        backfaceVisibility: 'hidden',
+        backfaceVisibility: isHovering ? 'hidden' : undefined,
         transition: isHovering
           ? 'transform 80ms ease-out'
           : 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -69,7 +69,7 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({
     >
       {children}
 
-      {glare && (
+      {glare && isHovering && (
         <div
           className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-20"
           style={{

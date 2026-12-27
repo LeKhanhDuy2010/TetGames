@@ -62,7 +62,7 @@ export const TetScene3D: React.FC = () => {
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
-        alpha: true,
+        alpha: !isMobile,
         powerPreference: isMobile ? 'default' : 'high-performance',
       });
     } catch {
@@ -74,9 +74,15 @@ export const TetScene3D: React.FC = () => {
     renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
+    if (isMobile) {
+      renderer.setClearColor(0x160205, 1);
+    }
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    if (isMobile) {
+      scene.background = new THREE.Color(0x160205);
+    }
     scene.fog = new THREE.FogExp2(0x1b0206, 0.028);
 
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 140);
@@ -153,24 +159,25 @@ export const TetScene3D: React.FC = () => {
       const halo = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: lanternHaloTex,
-          blending: THREE.AdditiveBlending,
+          blending: isMobile ? THREE.NormalBlending : THREE.AdditiveBlending,
           transparent: true,
-          opacity: 0.9,
+          opacity: isMobile ? 0.5 : 0.78,
           depthWrite: false,
         })
       );
-      halo.scale.set(6.2, 6.2, 1);
+      const haloSize = isMobile ? 3.4 : 5.6;
+      halo.scale.set(haloSize, haloSize, 1);
       group.add(halo);
 
-      // On portrait phones the visible X frustum is narrow (~[-6, +6])! Keep lanterns INSIDE screen!
+      // On portrait phones the visible X frustum is narrow (~[-6, +6])! Keep lanterns INSIDE screen & safely behind camera!
       const baseX = isMobile
-        ? (Math.random() - 0.5) * 11
+        ? (Math.random() - 0.5) * 10
         : i < 10
-        ? (i % 2 === 0 ? -1 : 1) * (9 + Math.random() * 13)
-        : (Math.random() - 0.5) * 40;
-      const baseY = (Math.random() - 0.5) * (isMobile ? 26 : 28);
-      const z = isMobile ? -10 + Math.random() * 14 : -16 + Math.random() * 24;
-      const s = isMobile ? 0.85 + Math.random() * 0.55 : 0.78 + Math.random() * 0.85;
+          ? (i % 2 === 0 ? -1 : 1) * (9 + Math.random() * 13)
+          : (Math.random() - 0.5) * 40;
+      const baseY = (Math.random() - 0.5) * (isMobile ? 24 : 28);
+      const z = isMobile ? -14 + Math.random() * 9 : -16 + Math.random() * 24;
+      const s = isMobile ? 0.8 + Math.random() * 0.45 : 0.78 + Math.random() * 0.85;
 
       group.position.set(baseX, baseY, z);
       group.scale.setScalar(s);
@@ -324,6 +331,7 @@ export const TetScene3D: React.FC = () => {
     };
 
     const onScroll = () => {
+      if (isMobile) return;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const frac = window.scrollY / maxScroll;
       targetCamZ = 22 - frac * 8.5;
@@ -461,7 +469,8 @@ export const TetScene3D: React.FC = () => {
   return (
     <div
       ref={mountRef}
-      className="fixed inset-0 z-0 pointer-events-none"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+      style={{ transform: 'translateZ(0)', contain: 'strict' }}
       aria-hidden="true"
     />
   );

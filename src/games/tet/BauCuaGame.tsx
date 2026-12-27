@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Sparkles, Coins, RefreshCw, Trophy, Volume2, Flame, Heart, Gift, LogIn } from 'lucide-react';
 import { soundEffects } from './soundEffects';
 import CreatureRevealEffects from './CreatureRevealEffects';
@@ -65,9 +66,9 @@ const BauCuaGame: React.FC = () => {
     if (bowlState === 'open') return;
     if (coins < selectedBetAmount) {
       if (player.isGuest) {
-        alert('Bạn không đủ xu! Chế độ Khách chỉ có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.');
+        showGameNotice('Bạn không đủ xu! Chế độ Khách chỉ có 500 xu — F5 để chơi lại hoặc đăng nhập Google nhận 10.000 xu.', 'error', 'Không đủ xu');
       } else {
-        alert('Bạn không đủ xu! Hãy điểm danh nhận thưởng mỗi ngày hoặc chọn mức cược nhỏ hơn.');
+        showGameNotice('Bạn không đủ xu! Hãy điểm danh nhận thưởng mỗi ngày hoặc chọn mức cược nhỏ hơn.', 'error', 'Không đủ xu');
       }
       return;
     }
@@ -198,44 +199,44 @@ const BauCuaGame: React.FC = () => {
       />
 
       {/* Game Mode Switcher & Coin Counter */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-red-950/60 backdrop-blur-md p-3.5 rounded-2xl border border-amber-500/30">
-        <div className="flex gap-1.5 bg-black/40 p-1 rounded-xl">
+      <div className="flex items-center justify-between gap-1.5 bg-red-950/80 md:backdrop-blur-md p-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
+        <div className="flex gap-1 bg-black/40 p-0.5 sm:p-1 rounded-xl">
           <button
             onClick={() => {
               setMode('coins');
               setBets({});
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${mode === 'coins' ? 'bg-amber-500 text-red-950 shadow-md' : 'text-amber-200/70 hover:text-white'
+            className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${mode === 'coins' ? 'bg-amber-500 text-red-950 shadow-md' : 'text-amber-200/70 hover:text-white'
               }`}
           >
-            💰 Cược Xu May Mắn
+            💰 Cược Xu
           </button>
           <button
             onClick={() => {
               setMode('couple');
               setBets({});
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${mode === 'couple' ? 'bg-pink-500 text-white shadow-md' : 'text-pink-200/70 hover:text-white'
+            className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${mode === 'couple' ? 'bg-pink-500 text-white shadow-md' : 'text-pink-200/70 hover:text-white'
               }`}
           >
-            💑 Kèo Đôi Thách Đấu
+            💑 Kèo Đôi
           </button>
         </div>
 
         {mode === 'coins' ? (
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-sm">
-              <Coins size={16} className="text-amber-400 animate-pulse" />
-              <span>{coins.toLocaleString('vi-VN')} Xu</span>
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 px-2.5 py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs sm:text-sm">
+              <Coins size={14} className="text-amber-400" />
+              <span>{coins.toLocaleString('vi-VN')}</span>
             </div>
             {player.isGuest ? (
               <button
                 onClick={signInWithGoogle}
-                className="flex items-center gap-1 text-[11px] bg-white hover:bg-amber-50 text-gray-900 font-bold px-2.5 py-1 rounded-xl shadow transition-all active:scale-95"
+                className="flex items-center gap-1 text-[10px] sm:text-[11px] bg-white hover:bg-amber-50 text-gray-900 font-bold px-2 py-1 rounded-xl shadow transition-all active:scale-95"
                 title="Đăng nhập Google nhận 10.000 xu và lưu vĩnh viễn"
               >
-                <LogIn size={12} className="text-red-600" />
-                <span>+10k Xu</span>
+                <LogIn size={11} className="text-red-600" />
+                <span>+10k</span>
               </button>
             ) : (
               <button
@@ -243,27 +244,27 @@ const BauCuaGame: React.FC = () => {
                   soundEffects.play('click');
                   setCheckInOpen(true);
                 }}
-                className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl shadow transition-all active:scale-95 ${
+                className={`flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-xl shadow transition-all active:scale-95 ${
                   !hasCheckedInToday
                     ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-red-950'
                     : 'bg-white/10 text-amber-200 border border-amber-400/30'
                 }`}
                 title="Điểm danh nhận lì xì mỗi ngày"
               >
-                <Gift size={12} />
-                <span>{hasCheckedInToday ? 'Đã điểm danh' : `+${nextCheckInReward}`}</span>
+                <Gift size={11} />
+                <span className="hidden xs:inline">{hasCheckedInToday ? 'Đã nhận' : `+${nextCheckInReward}`}</span>
               </button>
             )}
           </div>
         ) : (
-          <span className="text-xs font-bold text-pink-300 flex items-center gap-1">
-            <Heart size={14} className="fill-pink-400" /> Vui Tết Cùng Người Yêu
+          <span className="text-[11px] sm:text-xs font-bold text-pink-300 flex items-center gap-1">
+            <Heart size={13} className="fill-pink-400" /> <span className="hidden sm:inline">Vui Tết Cùng Người Yêu</span>
           </span>
         )}
       </div>
 
       {/* Main Plate & Bowl Arena */}
-      <div className="relative bg-gradient-to-b from-red-900/80 via-red-950/90 to-stone-950 rounded-3xl p-6 sm:p-8 border-2 border-amber-500/40 shadow-[0_15px_35px_rgba(185,28,28,0.3)] text-center overflow-hidden">
+      <div className="relative bg-gradient-to-b from-red-900/80 via-red-950/90 to-stone-950 rounded-3xl p-3 sm:p-7 border-2 border-amber-500/40 shadow-[0_15px_35px_rgba(185,28,28,0.3)] text-center overflow-hidden">
 
         {/* Decorative corner patterns */}
         <div className="absolute top-2 left-2 text-amber-500/30 text-xl font-bold select-none">❖</div>
@@ -322,23 +323,23 @@ const BauCuaGame: React.FC = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 relative z-30">
+        <div className="mt-3 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 relative z-30">
           {bowlState !== 'closed' ? (
             <button
               onClick={handleShake}
               disabled={bowlState === 'shaking' || isOutOfCoins}
-              className="px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-red-950 font-black text-sm uppercase tracking-wider shadow-[0_6px_20px_rgba(245,158,11,0.5)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 sm:px-8 sm:py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-red-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_6px_20px_rgba(245,158,11,0.5)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {bowlState === 'shaking'
-                ? '🎲 Đang Lắc (3s)...'
+                ? '🎲 Đang Lắc...'
                 : isOutOfCoins
-                ? '🔒 Hết Xu - Không Thể Chơi'
+                ? '🔒 Hết Xu'
                 : '🎲 Lắc Bầu Cua'}
             </button>
           ) : (
             <button
               onClick={handleOpen}
-              className="px-8 py-3.5 rounded-full bg-gradient-to-r from-red-500 via-rose-500 to-pink-500 text-white font-black text-sm uppercase tracking-wider shadow-[0_6px_20px_rgba(239,68,68,0.5)] hover:brightness-110 active:scale-95 transition-all animate-pulse"
+              className="px-6 py-2.5 sm:px-8 sm:py-3.5 rounded-full bg-gradient-to-r from-red-500 via-rose-500 to-pink-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_6px_20px_rgba(239,68,68,0.5)] hover:brightness-110 active:scale-95 transition-all animate-pulse"
             >
               ✨ Mở Bát Ngay!
             </button>
@@ -347,7 +348,7 @@ const BauCuaGame: React.FC = () => {
           {mode === 'coins' && Object.keys(bets).length > 0 && bowlState !== 'open' && (
             <button
               onClick={handleClearBets}
-              className="px-4 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white/80 text-xs font-bold transition-all border border-white/20"
+              className="px-3.5 py-2 sm:px-4 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 text-white/80 text-xs font-bold transition-all border border-white/20"
             >
               Hủy Cược
             </button>
@@ -356,7 +357,7 @@ const BauCuaGame: React.FC = () => {
 
         {/* Result Announcement */}
         {resultMessage && (
-          <div className="mt-4 p-3.5 bg-black/50 border border-amber-400/40 rounded-2xl text-amber-200 text-xs sm:text-sm font-bold animate-fadeIn">
+          <div className="mt-2.5 sm:mt-4 p-2.5 sm:p-3.5 bg-black/50 border border-amber-400/40 rounded-2xl text-amber-200 text-xs sm:text-sm font-bold animate-fadeIn">
             {resultMessage}
           </div>
         )}
@@ -366,10 +367,10 @@ const BauCuaGame: React.FC = () => {
       {/* Mode Specific Controls */}
       {mode === 'coins' ? (
         /* BETTING BOARD (6 LINH VẬT) */
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-2">
-            <span className="text-xs font-bold text-amber-300 uppercase tracking-wide">
-              Mức Đặt Cược Mỗi Lần Chạm
+        <div className="space-y-2 sm:space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] sm:text-xs font-bold text-amber-300 uppercase tracking-wide">
+              Mức cược
             </span>
             <div className="flex gap-1.5">
               {BET_AMOUNTS.map(amt => (
@@ -388,7 +389,7 @@ const BauCuaGame: React.FC = () => {
           </div>
 
           {/* 6 Betting Boxes Grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3">
             {ITEMS.map(item => {
               const currentBet = bets[item.id] || 0;
               return (
@@ -396,20 +397,20 @@ const BauCuaGame: React.FC = () => {
                   key={item.id}
                   onClick={() => handlePlaceBet(item.id)}
                   disabled={bowlState === 'open'}
-                  className={`relative p-3 rounded-2xl border-2 flex flex-col items-center justify-between h-28 transition-all active:scale-95 shadow-md ${currentBet > 0
+                  className={`relative p-2 sm:p-3 rounded-2xl border-2 flex flex-col items-center justify-between h-20 sm:h-28 transition-all active:scale-95 shadow-md ${currentBet > 0
                       ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/40'
                       : 'bg-red-950/40 border-amber-500/25 hover:border-amber-400/50'
                     }`}
                 >
-                  <span className="text-3xl select-none">{item.icon}</span>
-                  <span className="text-xs font-bold text-white uppercase">{item.name}</span>
+                  <span className="text-2xl sm:text-3xl select-none">{item.icon}</span>
+                  <span className="text-[11px] sm:text-xs font-bold text-white uppercase">{item.name}</span>
 
                   {currentBet > 0 ? (
-                    <span className="text-[10px] font-extrabold text-amber-300 bg-black/60 px-2 py-0.5 rounded-full border border-amber-400/40">
-                      {currentBet} xu
+                    <span className="text-[9px] sm:text-[10px] font-extrabold text-amber-300 bg-black/60 px-1.5 py-0.5 rounded-full border border-amber-400/40">
+                      {currentBet}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-white/40">Đặt cược</span>
+                    <span className="text-[9px] sm:text-[10px] text-white/40">Cược</span>
                   )}
                 </button>
               );
@@ -418,7 +419,7 @@ const BauCuaGame: React.FC = () => {
         </div>
       ) : (
         /* COUPLE DARE BOARD */
-        <div className="bg-red-950/50 backdrop-blur-md p-5 rounded-3xl border border-pink-500/30 space-y-4">
+        <div className="bg-red-950/75 md:backdrop-blur-md p-3.5 sm:p-5 rounded-3xl border border-pink-500/30 space-y-3 sm:space-y-4">
           <h4 className="text-sm font-bold text-pink-300 flex items-center gap-1.5 border-b border-pink-500/20 pb-2">
             <Heart size={16} className="text-pink-400 fill-pink-400" />
             Cài Đặt Kèo Đôi Ngày Tết

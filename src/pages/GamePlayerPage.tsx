@@ -98,34 +98,36 @@ export const GamePlayerPage: React.FC = () => {
   const roomTarget = roomGameMap[game.id];
 
   return (
-    <div className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 relative z-10 animate-fadeIn">
-      {/* Sub-header for current game */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <button
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 font-semibold text-xs sm:text-sm border border-white/15 transition-all"
-        >
-          <ArrowLeft className="w-4 h-4 text-amber-300" />
-          <span>Menu Game</span>
-        </button>
+    <div className="max-w-4xl mx-auto px-2 sm:px-4 py-2 sm:py-6 relative z-10 animate-fadeIn">
+      {/* Single-line ultra-slim sub-header for current game (hidden for LoTo which renders its own unified bar) */}
+      {game.id !== 'loto' && (
+        <div className="flex items-center justify-between gap-1.5 mb-2 sm:mb-3 bg-black/45 border border-white/10 rounded-2xl px-2 py-1.5 sm:px-3 sm:py-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              onClick={() => navigate('/')}
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 active:scale-95 shrink-0 border border-white/15 transition-all"
+              aria-label="Về Menu Game"
+              title="Menu Game"
+            >
+              <ArrowLeft className="w-4 h-4 text-amber-300" />
+            </button>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-base shrink-0">{game.emoji}</span>
+              <span className="text-xs sm:text-sm font-black text-amber-200 truncate">{game.title}</span>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2">
           {roomTarget && (
             <button
               onClick={() => navigate(`/rooms?game=${roomTarget}`)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-500/25 hover:bg-emerald-500/35 active:scale-95 text-emerald-200 font-black text-xs border border-emerald-400/50 transition-all"
+              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 active:scale-95 text-emerald-200 font-black text-[11px] sm:text-xs border border-emerald-400/50 transition-all"
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Chơi Phòng</span>
+              <span>Phòng</span>
             </button>
           )}
-
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 border border-amber-400/25">
-            <span className="text-base">{game.emoji}</span>
-            <span className="text-xs sm:text-sm font-bold text-amber-200">{game.title}</span>
-          </div>
         </div>
-      </div>
+      )}
 
       {/* Render active game */}
       {game.id === 'baucua' && <BauCuaGame />}
@@ -156,7 +158,7 @@ export const GamePlayerPage: React.FC = () => {
 
       {game.id === 'boc-lixi' && <BocLiXiGame />}
 
-      {game.id === 'loto' && <LoToGame />}
+      {game.id === 'loto' && <LoToGame onBack={() => navigate('/')} />}
 
       {game.id === 'caoba' && <CaoBaGame />}
 

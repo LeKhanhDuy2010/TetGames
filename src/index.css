@@ -3,9 +3,13 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body {
+    background-color: #160205;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #160205;
     color: #ffffff;
     -webkit-tap-highlight-color: transparent;
   }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { 
   Users, 
   Coins, 
@@ -401,7 +402,7 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
         setIsMicMuted(false);
         soundEffects.play('coin');
       } else {
-        alert('Trình duyệt chưa được cấp quyền Micro! Bạn hãy cấp quyền Microphone để nói chuyện cùng phòng nhé.');
+        showGameNotice('Trình duyệt chưa được cấp quyền Micro! Bạn hãy cấp quyền Microphone để nói chuyện cùng phòng nhé.', 'warning', 'Chưa cấp quyền Mic');
       }
     } else {
       // Toggle mute/unmute
@@ -425,12 +426,12 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
     if (roomState.status === 'open') return;
 
     if (isCurrentlyBanker) {
-      alert('👑 Bạn đang là Nhà Cái (người giữ sới)!\n\nNhà Cái không cần đặt cược vì toàn bộ tiền cược của các tay con thua sẽ được tự động cộng vào túi bạn khi mở bát.');
+      showGameNotice('Bạn đang là Nhà Cái (người giữ sới)! Nhà Cái không cần đặt cược vì tiền cược của các tay con thua sẽ tự động cộng vào túi bạn khi mở bát.', 'info', '👑 Đang làm Nhà Cái');
       return;
     }
 
     if (me.coins < selectedBetAmount) {
-      alert('Bạn không đủ xu để đặt! Bấm nút "+ Lì Xì" để nhận thêm xu may mắn nhé.');
+      showGameNotice('Bạn không đủ xu để đặt! Bấm nút "+ Lì Xì" để nhận thêm xu may mắn nhé.', 'error', 'Không đủ xu');
       return;
     }
 
@@ -746,7 +747,7 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
       ))}
 
       {/* Top Bar: Room Code, Voice Walkie-Talkie & Live Chat */}
-      <div className="bg-red-950/80 backdrop-blur-md p-3 rounded-2xl border border-amber-500/30 flex items-center justify-between gap-2">
+      <div className="bg-red-950/90 md:backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-amber-500/30 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             onClick={onLeaveRoom}
@@ -904,7 +905,7 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
         />
 
         {/* Total Pot in Round */}
-        <div className="absolute top-2 right-2 bg-amber-500/20 border border-amber-400/40 backdrop-blur-md px-3 py-1 rounded-full text-xs font-extrabold text-amber-300 flex items-center gap-1 shadow">
+        <div className="absolute top-2 right-2 bg-amber-500/25 border border-amber-400/40 md:backdrop-blur-md px-3 py-1 rounded-full text-xs font-extrabold text-amber-300 flex items-center gap-1 shadow">
           <span>Tổng tiền cược sới:</span>
           <span className="text-yellow-400">{totalPot} xu</span>
         </div>
@@ -1008,7 +1009,7 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
       )}
 
       {/* BETTING BOARD (BÀN ĐẶT CƯỢC 6 CỬA) */}
-      <div className="bg-red-950/60 backdrop-blur-md p-3 sm:p-4 rounded-3xl border border-amber-500/30 space-y-3">
+      <div className="bg-red-950/80 md:backdrop-blur-md p-2.5 sm:p-4 rounded-3xl border border-amber-500/30 space-y-2.5 sm:space-y-3">
         
         {/* Chip Selection & Clear Button */}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -1090,7 +1091,7 @@ const MultiplayerBauCua: React.FC<MultiplayerBauCuaProps> = ({
 
       {/* REAL-TIME CHAT & BANTER DRAWER */}
       {isChatOpen && (
-        <div className="bg-red-950/85 backdrop-blur-md p-3 sm:p-4 rounded-3xl border border-amber-500/30 space-y-2.5 animate-fadeIn">
+        <div className="bg-red-950/92 md:backdrop-blur-md p-2.5 sm:p-4 rounded-3xl border border-amber-500/30 space-y-2.5 animate-fadeIn">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <MessageCircle size={14} />

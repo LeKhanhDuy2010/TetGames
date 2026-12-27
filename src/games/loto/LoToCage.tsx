@@ -6,6 +6,7 @@ interface LoToCageProps {
   calledCount: number;
   maxNumber: number;
   callText: string;
+  compact?: boolean;
 }
 
 const CAGE_BALLS = [
@@ -28,9 +29,10 @@ export const LoToCage: React.FC<LoToCageProps> = ({
   calledCount,
   maxNumber,
   callText,
+  compact = false,
 }) => {
   return (
-    <div className="flex flex-col items-center select-none">
+    <div className={`flex ${compact ? 'flex-row items-center justify-between gap-2.5 sm:flex-col sm:items-center sm:justify-center sm:gap-0' : 'flex-col items-center'} select-none`}>
       <style>{`
         @keyframes lotoCageSpin {
           from { transform: rotate(0deg); }
@@ -95,7 +97,7 @@ export const LoToCage: React.FC<LoToCageProps> = ({
       `}</style>
 
       {/* Realistic Metallic Brass Lô Tô Cage SVG */}
-      <div className="relative w-[270px] sm:w-[300px]">
+      <div className={`relative shrink-0 ${compact ? 'w-[100px] sm:w-[270px]' : 'w-[190px] sm:w-[270px]'}`}>
         <svg viewBox="0 0 290 250" className="w-full h-auto drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)]">
           <defs>
             {/* Brass & Gold Metallic Gradients */}
@@ -266,35 +268,70 @@ export const LoToCage: React.FC<LoToCageProps> = ({
           <rect x="112" y="201" width="66" height="8" rx="4" fill="url(#brassMain)" stroke="#451a03" strokeWidth="1.2" />
         </svg>
 
-        {/* Emerging Winning Ball Spotlight Tray */}
-        <div className="flex flex-col items-center -mt-3 relative z-20">
-          <div
-            key={isSpinning ? 'spin' : String(lastNumber)}
-            className={`relative w-20 h-20 sm:w-22 sm:h-22 rounded-full border-[3.5px] border-amber-100 shadow-[0_0_32px_rgba(251,191,36,0.75),inset_0_-8px_14px_rgba(146,64,14,0.6)] flex items-center justify-center ${
-              isSpinning
-                ? 'bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 animate-pulse scale-95 opacity-80'
-                : 'bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-600 ball-pop'
-            }`}
-          >
-            {/* Glossy top reflection */}
-            <div className="absolute top-1.5 left-3.5 w-7 h-3 rounded-full bg-white/70 -rotate-12 blur-[0.5px] pointer-events-none" />
-            {/* Inner white medallion like real lotto ball */}
-            <div className="w-12 h-12 rounded-full bg-white/95 shadow-inner flex items-center justify-center border border-amber-200/80">
-              <span className="text-2xl sm:text-3xl font-black text-red-950 leading-none">
-                {isSpinning ? '?' : lastNumber ?? '🎲'}
-              </span>
+        {/* Emerging Winning Ball Spotlight Tray (only shown once spinning or a number is drawn — no idle dice!) */}
+        {(isSpinning || lastNumber !== null) && (
+          <div className={`${compact ? 'hidden sm:flex' : 'flex'} flex-col items-center -mt-3 relative z-20`}>
+            <div
+              key={isSpinning ? 'spin' : String(lastNumber)}
+              className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-[3.5px] border-amber-100 shadow-[0_0_28px_rgba(251,191,36,0.75),inset_0_-8px_14px_rgba(146,64,14,0.6)] flex items-center justify-center ${
+                isSpinning
+                  ? 'bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 animate-pulse scale-95 opacity-80'
+                  : 'bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-600 ball-pop'
+              }`}
+            >
+              {/* Glossy top reflection */}
+              <div className="absolute top-1.5 left-3 w-6 h-2.5 rounded-full bg-white/70 -rotate-12 blur-[0.5px] pointer-events-none" />
+              {/* Inner white medallion like real lotto ball */}
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/95 shadow-inner flex items-center justify-center border border-amber-200/80">
+                <span className="text-xl sm:text-3xl font-black text-red-950 leading-none">
+                  {isSpinning ? '?' : lastNumber}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Call Caption */}
-      <p className="mt-3 text-sm sm:text-base font-bold text-amber-200 min-h-[24px] text-center">
-        {isSpinning ? '🎡 Đang quay lồng cầu...' : callText}
-      </p>
-      <p className="text-[11px] text-white/55">
-        Đã kêu: <strong>{calledCount}</strong> / {maxNumber} số
-      </p>
+      {/* Compact Mobile Ball + Caption Side Panel */}
+      {compact ? (
+        <div className="flex-1 min-w-0 flex sm:flex-col items-center gap-2.5 sm:gap-0 text-left sm:text-center">
+          {(isSpinning || lastNumber !== null) && (
+            <div
+              key={`m_${isSpinning ? 'spin' : String(lastNumber)}`}
+              className={`sm:hidden shrink-0 relative w-14 h-14 rounded-full border-[3px] border-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.65)] flex items-center justify-center ${
+                isSpinning
+                  ? 'bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 animate-pulse scale-95 opacity-80'
+                  : 'bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-600 ball-pop'
+              }`}
+            >
+              <div className="w-9 h-9 rounded-full bg-white/95 shadow-inner flex items-center justify-center border border-amber-200/80">
+                <span className="text-lg font-black text-red-950 leading-none">
+                  {isSpinning ? '?' : lastNumber}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="flex-1 min-w-0">
+            <p className="sm:mt-3 text-xs sm:text-base font-bold text-amber-200 leading-snug line-clamp-2">
+              {isSpinning ? '🎡 Đang quay lồng cầu...' : callText}
+            </p>
+            <p className="text-[11px] text-white/60 mt-0.5">
+              Đã kêu: <strong className="text-amber-300">{calledCount}</strong> / {maxNumber} số
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Call Caption */}
+          <p className="mt-2 text-sm sm:text-base font-bold text-amber-200 min-h-[22px] text-center">
+            {isSpinning ? '🎡 Đang quay lồng cầu...' : callText}
+          </p>
+          <p className="text-[11px] text-white/55">
+            Đã kêu: <strong>{calledCount}</strong> / {maxNumber} số
+          </p>
+        </>
+      )}
     </div>
   );
 };

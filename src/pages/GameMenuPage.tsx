@@ -124,7 +124,7 @@ export const GameMenuPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 relative z-10 space-y-6 sm:space-y-8 overflow-x-clip">
+    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 relative z-10 space-y-6 sm:space-y-8">
       {/* Compact Live Admin Announcement Ticker */}
       {siteSettings.announcement && (
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-red-600/20 border border-amber-300/35 text-amber-100 text-[11px] sm:text-xs font-bold shadow animate-fadeIn">
@@ -228,19 +228,18 @@ export const GameMenuPage: React.FC = () => {
                 soundEffects.play('click');
                 setCheckInOpen(true);
               }}
-              className={`hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border text-sm font-bold transition-all active:scale-95 ${
-                !player.isGuest && !hasCheckedInToday
+              className={`hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border text-sm font-bold transition-all active:scale-95 ${!player.isGuest && !hasCheckedInToday
                   ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-red-950 border-amber-300 shadow-lg shadow-amber-900/40'
                   : 'bg-red-600/25 hover:bg-red-500/35 border-amber-400/35 text-amber-200'
-              }`}
+                }`}
             >
               <Gift className="w-4 h-4" />
               <span>
                 {player.isGuest
                   ? 'Điểm danh nhận lì xì'
                   : hasCheckedInToday
-                  ? 'Đã điểm danh hôm nay'
-                  : `Điểm danh +${nextCheckInReward.toLocaleString('vi-VN')} xu`}
+                    ? 'Đã điểm danh hôm nay'
+                    : `Điểm danh +${nextCheckInReward.toLocaleString('vi-VN')} xu`}
               </span>
             </button>
 
@@ -324,138 +323,136 @@ export const GameMenuPage: React.FC = () => {
                 <div
                   key={game.id}
                   data-game-card-id={game.id}
-                  className="will-change-transform"
                 >
-                <Tilt3DCard
-                  maxTilt={isAvailable ? 13 : 0}
-                  glare={isAvailable}
-                  onClick={() => handleOpenGame(game.id, game.status)}
-                  className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] transition-transform duration-200 ${
-                    isFocused ? 'is-active-focus' : ''
-                  } ${isAvailable
-                    ? 'cursor-pointer hover:shadow-[0_24px_45px_rgba(245,158,11,0.3),inset_0_1px_0_rgba(255,255,255,0.4)] active:border-b-[2px] active:translate-y-[5px]'
-                    : 'opacity-75 cursor-not-allowed'
-                    }`}
-                >
-                  <div>
-                    {/* Top Row: Calm at rest, signature 3D hover animation per game! */}
-                    <div className="flex items-start justify-between gap-2 mb-3">
-                      <div
-                        className="relative -mt-12 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center"
-                        style={{ transform: 'translateZ(48px)' }}
-                      >
-                        {/* Grounded 3D ambient shadow ellipse (no heavy blur-md tile blowout!) */}
-                        <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/50 pointer-events-none" />
-                        {game.id === 'vongquay' ? (
-                          <svg
-                            viewBox="0 0 100 100"
-                            className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-110"
+                  <Tilt3DCard
+                    maxTilt={isAvailable ? 13 : 0}
+                    glare={isAvailable}
+                    onClick={() => handleOpenGame(game.id, game.status)}
+                    className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] transition-transform duration-200 ${isFocused ? 'is-active-focus' : ''
+                      } ${isAvailable
+                        ? 'cursor-pointer hover:shadow-[0_24px_45px_rgba(245,158,11,0.3),inset_0_1px_0_rgba(255,255,255,0.4)] active:border-b-[2px] active:translate-y-[5px]'
+                        : 'opacity-75 cursor-not-allowed'
+                      }`}
+                  >
+                    <div>
+                      {/* Top Row: Calm at rest, signature 3D hover animation per game! */}
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div
+                          className="relative -mt-12 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center"
+                          style={{ transform: 'translateZ(48px)' }}
+                        >
+                          {/* Grounded 3D ambient shadow ellipse (no heavy blur-md tile blowout!) */}
+                          <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/50 pointer-events-none" />
+                          {game.id === 'vongquay' ? (
+                            <svg
+                              viewBox="0 0 100 100"
+                              className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-110"
+                            >
+                              {/* Stationary A-frame stand */}
+                              <path d="M50 44 L30 90 M50 44 L70 90" stroke="#e9d5ff" strokeWidth="4.5" strokeLinecap="round" />
+                              <rect x="20" y="87" width="60" height="7" rx="3.5" fill="#fde047" stroke="#92400e" strokeWidth="1.5" />
+
+                              {/* ONLY the wheel disk spins on hover! */}
+                              <g className="wheel-disk-only">
+                                <circle cx="50" cy="44" r="34" fill="#2e1065" stroke="#fbbf24" strokeWidth="5" />
+                                <path d="M50 44 L50 10 A34 34 0 0 1 74 20 Z" fill="#ef4444" />
+                                <path d="M50 44 L74 20 A34 34 0 0 1 84 44 Z" fill="#f59e0b" />
+                                <path d="M50 44 L84 44 A34 34 0 0 1 74 68 Z" fill="#ec4899" />
+                                <path d="M50 44 L74 68 A34 34 0 0 1 50 78 Z" fill="#10b981" />
+                                <path d="M50 44 L50 78 A34 34 0 0 1 26 68 Z" fill="#a855f7" />
+                                <path d="M50 44 L26 68 A34 34 0 0 1 16 44 Z" fill="#eab308" />
+                                <path d="M50 44 L16 44 A34 34 0 0 1 26 20 Z" fill="#f43f5e" />
+                                <path d="M50 44 L26 20 A34 34 0 0 1 50 10 Z" fill="#3b82f6" />
+                                <circle cx="50" cy="44" r="34" fill="none" stroke="#fef08a" strokeWidth="2.5" />
+                                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                                  const rad = (deg * Math.PI) / 180;
+                                  return (
+                                    <circle
+                                      key={deg}
+                                      cx={50 + Math.cos(rad) * 34}
+                                      cy={44 + Math.sin(rad) * 34}
+                                      r="2.4"
+                                      fill="#ffffff"
+                                    />
+                                  );
+                                })}
+                              </g>
+
+                              {/* Stationary center hub & top golden pointer */}
+                              <circle cx="50" cy="44" r="8" fill="#fde047" stroke="#b45309" strokeWidth="2" />
+                              <circle cx="50" cy="44" r="3" fill="#78350f" />
+                              <polygon points="50,15 44,3 56,3" fill="#facc15" stroke="#92400e" strokeWidth="1.5" />
+                            </svg>
+                          ) : (
+                            <img
+                              src={game.icon3d}
+                              alt={game.title}
+                              loading="eager"
+                              decoding="async"
+                              className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none`}
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          )}
+                        </div>
+                        {game.badge && (
+                          <span
+                            style={{ transform: 'translateZ(26px)' }}
+                            className={`text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border shadow-md ${isAvailable
+                              ? game.badge === 'ONLINE'
+                                ? 'bg-emerald-500/30 text-emerald-100 border-emerald-300/60'
+                                : 'bg-amber-400/30 text-yellow-100 border-amber-200/60'
+                              : 'bg-white/10 text-white/60 border-white/15'
+                              }`}
                           >
-                            {/* Stationary A-frame stand */}
-                            <path d="M50 44 L30 90 M50 44 L70 90" stroke="#e9d5ff" strokeWidth="4.5" strokeLinecap="round" />
-                            <rect x="20" y="87" width="60" height="7" rx="3.5" fill="#fde047" stroke="#92400e" strokeWidth="1.5" />
-
-                            {/* ONLY the wheel disk spins on hover! */}
-                            <g className="wheel-disk-only">
-                              <circle cx="50" cy="44" r="34" fill="#2e1065" stroke="#fbbf24" strokeWidth="5" />
-                              <path d="M50 44 L50 10 A34 34 0 0 1 74 20 Z" fill="#ef4444" />
-                              <path d="M50 44 L74 20 A34 34 0 0 1 84 44 Z" fill="#f59e0b" />
-                              <path d="M50 44 L84 44 A34 34 0 0 1 74 68 Z" fill="#ec4899" />
-                              <path d="M50 44 L74 68 A34 34 0 0 1 50 78 Z" fill="#10b981" />
-                              <path d="M50 44 L50 78 A34 34 0 0 1 26 68 Z" fill="#a855f7" />
-                              <path d="M50 44 L26 68 A34 34 0 0 1 16 44 Z" fill="#eab308" />
-                              <path d="M50 44 L16 44 A34 34 0 0 1 26 20 Z" fill="#f43f5e" />
-                              <path d="M50 44 L26 20 A34 34 0 0 1 50 10 Z" fill="#3b82f6" />
-                              <circle cx="50" cy="44" r="34" fill="none" stroke="#fef08a" strokeWidth="2.5" />
-                              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-                                const rad = (deg * Math.PI) / 180;
-                                return (
-                                  <circle
-                                    key={deg}
-                                    cx={50 + Math.cos(rad) * 34}
-                                    cy={44 + Math.sin(rad) * 34}
-                                    r="2.4"
-                                    fill="#ffffff"
-                                  />
-                                );
-                              })}
-                            </g>
-
-                            {/* Stationary center hub & top golden pointer */}
-                            <circle cx="50" cy="44" r="8" fill="#fde047" stroke="#b45309" strokeWidth="2" />
-                            <circle cx="50" cy="44" r="3" fill="#78350f" />
-                            <polygon points="50,15 44,3 56,3" fill="#facc15" stroke="#92400e" strokeWidth="1.5" />
-                          </svg>
-                        ) : (
-                          <img
-                            src={game.icon3d}
-                            alt={game.title}
-                            loading="eager"
-                            decoding="async"
-                            className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none`}
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
+                            {game.badge}
+                          </span>
                         )}
                       </div>
-                      {game.badge && (
-                        <span
-                          style={{ transform: 'translateZ(26px)' }}
-                          className={`text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border shadow-md ${isAvailable
-                            ? game.badge === 'ONLINE'
-                              ? 'bg-emerald-500/30 text-emerald-100 border-emerald-300/60'
-                              : 'bg-amber-400/30 text-yellow-100 border-amber-200/60'
-                            : 'bg-white/10 text-white/60 border-white/15'
-                            }`}
-                        >
-                          {game.badge}
+
+                      {/* Title & Subtitle */}
+                      <h2
+                        className="text-lg font-extrabold text-white mb-0.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+                        style={{ transform: 'translateZ(24px)' }}
+                      >
+                        {game.title}
+                      </h2>
+                      <p
+                        className="text-xs font-semibold text-amber-200/90 mb-2.5"
+                        style={{ transform: 'translateZ(16px)' }}
+                      >
+                        {game.subtitle}
+                      </p>
+                      <p className="text-xs text-white/75 leading-relaxed mb-4">{game.description}</p>
+                    </div>
+
+                    {/* Footer */}
+                    <div
+                      className="pt-3 border-t border-white/15 flex items-center justify-between gap-2"
+                      style={{ transform: 'translateZ(22px)' }}
+                    >
+                      <span className="flex items-center gap-1 text-[11px] text-white/75 font-medium">
+                        {isAvailable ? (
+                          <Users className="w-3.5 h-3.5 text-amber-300" />
+                        ) : (
+                          <Clock className="w-3.5 h-3.5 text-white/50" />
+                        )}
+                        {game.playersLabel}
+                      </span>
+
+                      {isAvailable ? (
+                        <span className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 text-red-950 text-xs font-black border-b-[3px] border-amber-800 shadow-[0_6px_14px_rgba(245,158,11,0.45)] group-hover:brightness-110 transition-all">
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>Chơi ngay</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 text-white/60 text-xs font-semibold">
+                          Đang phát triển
                         </span>
                       )}
                     </div>
-
-                    {/* Title & Subtitle */}
-                    <h2
-                      className="text-lg font-extrabold text-white mb-0.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-                      style={{ transform: 'translateZ(24px)' }}
-                    >
-                      {game.title}
-                    </h2>
-                    <p
-                      className="text-xs font-semibold text-amber-200/90 mb-2.5"
-                      style={{ transform: 'translateZ(16px)' }}
-                    >
-                      {game.subtitle}
-                    </p>
-                    <p className="text-xs text-white/75 leading-relaxed mb-4">{game.description}</p>
-                  </div>
-
-                  {/* Footer */}
-                  <div
-                    className="pt-3 border-t border-white/15 flex items-center justify-between gap-2"
-                    style={{ transform: 'translateZ(22px)' }}
-                  >
-                    <span className="flex items-center gap-1 text-[11px] text-white/75 font-medium">
-                      {isAvailable ? (
-                        <Users className="w-3.5 h-3.5 text-amber-300" />
-                      ) : (
-                        <Clock className="w-3.5 h-3.5 text-white/50" />
-                      )}
-                      {game.playersLabel}
-                    </span>
-
-                    {isAvailable ? (
-                      <span className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 text-red-950 text-xs font-black border-b-[3px] border-amber-800 shadow-[0_6px_14px_rgba(245,158,11,0.45)] group-hover:brightness-110 transition-all">
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>Chơi ngay</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 text-white/60 text-xs font-semibold">
-                        Đang phát triển
-                      </span>
-                    )}
-                  </div>
-                </Tilt3DCard>
+                  </Tilt3DCard>
                 </div>
               );
             })}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { Users, Plus, LogIn, QrCode, Copy, Check, Smartphone, Sparkles, ArrowLeft, ShieldAlert } from 'lucide-react';
 import { Player, RoomState } from './multiplayerTypes';
 import { soundEffects } from './soundEffects';
@@ -113,7 +114,7 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
 
   const handleRemoveLocalPlayer = (id: string) => {
     if (localPlayers.length <= 2) {
-      alert('Cần ít nhất 2 người chơi!');
+      showGameNotice('Cần ít nhất 2 người chơi!', 'warning', 'Thiếu người chơi');
       return;
     }
     setLocalPlayers(prev => prev.filter(p => p.id !== id));
@@ -142,8 +143,8 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
         <button
           onClick={() => setTab('create')}
           className={`flex-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${tab === 'create'
-              ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
-              : 'text-amber-200/70 hover:text-white'
+            ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
+            : 'text-amber-200/70 hover:text-white'
             }`}
         >
           <Plus size={15} /> Tạo Phòng Online
@@ -152,8 +153,8 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
         <button
           onClick={() => setTab('join')}
           className={`flex-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${tab === 'join'
-              ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
-              : 'text-amber-200/70 hover:text-white'
+            ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
+            : 'text-amber-200/70 hover:text-white'
             }`}
         >
           <LogIn size={15} /> Vào Phòng
@@ -162,8 +163,8 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
         <button
           onClick={() => setTab('local')}
           className={`flex-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${tab === 'local'
-              ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
-              : 'text-amber-200/70 hover:text-white'
+            ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-red-950 font-black shadow-md'
+            : 'text-amber-200/70 hover:text-white'
             }`}
         >
           <Smartphone size={15} /> Gom 1 Máy
@@ -231,8 +232,8 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
                     type="button"
                     onClick={() => setSelectedAvatar(av)}
                     className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center flex-shrink-0 transition-transform ${selectedAvatar === av
-                        ? 'bg-amber-400 text-slate-900 scale-110 shadow-lg'
-                        : 'bg-white/10 hover:bg-white/20'
+                      ? 'bg-amber-400 text-slate-900 scale-110 shadow-lg'
+                      : 'bg-white/10 hover:bg-white/20'
                       }`}
                   >
                     {av}
@@ -305,8 +306,8 @@ const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
                     type="button"
                     onClick={() => setSelectedAvatar(av)}
                     className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center flex-shrink-0 transition-transform ${selectedAvatar === av
-                        ? 'bg-amber-400 text-slate-900 scale-110 shadow-lg'
-                        : 'bg-white/10 hover:bg-white/20'
+                      ? 'bg-amber-400 text-slate-900 scale-110 shadow-lg'
+                      : 'bg-white/10 hover:bg-white/20'
                       }`}
                   >
                     {av}
