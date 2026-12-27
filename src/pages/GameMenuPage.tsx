@@ -28,46 +28,61 @@ export const GameMenuPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({ announcement: '', disabledGameIds: [] });
-  const [visibleCardIds, setVisibleCardIds] = useState<Set<string>>(() => new Set());
+  const [focusedGameId, setFocusedGameId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSiteSettings().then(setSiteSettings);
   }, []);
 
-  // Scroll-into-view parallax & signature 3D icon trigger (works natively on mobile AND desktop!)
+  // Guarantee EXACTLY 1 active card on mobile: the one whose center is closest to viewport center!
   useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
-    const cards = document.querySelectorAll<HTMLElement>('[data-game-card-id]');
-    if (!cards.length) return;
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setVisibleCardIds((prev) => {
-          const next = new Set(prev);
-          let changed = false;
-          entries.forEach((entry) => {
-            const id = entry.target.getAttribute('data-game-card-id');
-            if (!id) return;
-            if (entry.isIntersecting && !next.has(id)) {
-              next.add(id);
-              changed = true;
-            } else if (!entry.isIntersecting && next.has(id)) {
-              next.delete(id);
-              changed = true;
-            }
-          });
-          return changed ? next : prev;
-        });
-      },
-      {
-        root: null,
-        rootMargin: '-8% 0px -8% 0px',
-        threshold: 0.12,
+    const pickClosestToCenter = () => {
+      rafId = 0;
+      const isMobile = window.matchMedia('(max-width: 767px)').matches;
+      if (!isMobile) {
+        setFocusedGameId(null);
+        return;
       }
-    );
 
-    cards.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      const cards = document.querySelectorAll<HTMLElement>('[data-game-card-id]');
+      if (!cards.length) return;
+
+      const viewportCenter = window.innerHeight / 2;
+      let bestId: string | null = null;
+      let bestDist = Infinity;
+
+      cards.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Skip cards completely outside the viewport
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+        const cardCenter = rect.top + rect.height / 2;
+        const dist = Math.abs(cardCenter - viewportCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = el.getAttribute('data-game-card-id');
+        }
+      });
+
+      setFocusedGameId((prev) => (prev === bestId ? prev : bestId));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(pickClosestToCenter);
+      }
+    };
+
+    pickClosestToCenter();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [selectedCategory, searchQuery, siteSettings.disabledGameIds]);
 
   const filteredGames = useMemo(() => {
@@ -99,11 +114,11 @@ export const GameMenuPage: React.FC = () => {
 
   return (
     <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 relative z-10 space-y-6 sm:space-y-8 overflow-x-clip">
-      {/* Live Admin Announcement Banner */}
+      {/* Compact Live Admin Announcement Ticker */}
       {siteSettings.announcement && (
-        <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-red-600/25 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-bold shadow-lg animate-fadeIn">
-          <Megaphone className="w-4 h-4 text-yellow-300 shrink-0" />
-          <span>{siteSettings.announcement}</span>
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-red-600/20 border border-amber-300/35 text-amber-100 text-[11px] sm:text-xs font-bold shadow animate-fadeIn">
+          <Megaphone className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
+          <span className="truncate">{siteSettings.announcement}</span>
         </div>
       )}
 
@@ -122,10 +137,10 @@ export const GameMenuPage: React.FC = () => {
         </div>
       )}
 
-      {/* Hero Banner with 3D Parallax Tilt (translucent frosted glass so 3D world shines through!) */}
+      {/* Hero Banner with 3D Parallax Tilt (compact on mobile so game cards peek right above the fold!) */}
       <Tilt3DCard
         maxTilt={4.5}
-        className="overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#5a0a14]/75 via-[#35050b]/68 to-[#1a0206]/78 md:backdrop-blur-md p-5 sm:p-8 shadow-2xl"
+        className="overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#5a0a14]/70 via-[#35050b]/60 to-[#1a0206]/72 md:backdrop-blur-md p-4 sm:p-7 shadow-2xl"
       >
         <div
           className="absolute -right-10 -top-10 text-[120px] sm:text-[170px] opacity-15 pointer-events-none select-none"
@@ -148,16 +163,16 @@ export const GameMenuPage: React.FC = () => {
                 {SEASON_CONFIG.emoji} {SEASON_CONFIG.seasonLabel} • {availableCount} game sẵn sàng
               </span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 bg-clip-text text-transparent font-serif-elegant">
+            <h1 className="text-xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 bg-clip-text text-transparent font-serif-elegant">
               Sân Chơi Hội Xuân {SEASON_CONFIG.brandName}
             </h1>
-            <p className="text-sm sm:text-base text-amber-100/80 leading-relaxed">
+            <p className="text-xs sm:text-base text-amber-100/80 leading-relaxed hidden sm:block">
               Không gian game Tết vui nhộn cùng gia đình và bạn bè. Chọn một trò bên dưới để bắt đầu
               chơi ngay trên trình duyệt, không cần cài đặt.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
+          <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
             {player.isGuest ? (
               <button
                 onClick={signInWithGoogle}
@@ -202,18 +217,19 @@ export const GameMenuPage: React.FC = () => {
                 soundEffects.play('click');
                 setCheckInOpen(true);
               }}
-              className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border text-sm font-bold transition-all active:scale-95 ${!player.isGuest && !hasCheckedInToday
-                ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-red-950 border-amber-300 shadow-lg shadow-amber-900/40'
-                : 'bg-red-600/25 hover:bg-red-500/35 border-amber-400/35 text-amber-200'
-                }`}
+              className={`hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border text-sm font-bold transition-all active:scale-95 ${
+                !player.isGuest && !hasCheckedInToday
+                  ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-red-950 border-amber-300 shadow-lg shadow-amber-900/40'
+                  : 'bg-red-600/25 hover:bg-red-500/35 border-amber-400/35 text-amber-200'
+              }`}
             >
               <Gift className="w-4 h-4" />
               <span>
                 {player.isGuest
                   ? 'Điểm danh nhận lì xì'
                   : hasCheckedInToday
-                    ? 'Đã điểm danh hôm nay'
-                    : `Điểm danh +${nextCheckInReward.toLocaleString('vi-VN')} xu`}
+                  ? 'Đã điểm danh hôm nay'
+                  : `Điểm danh +${nextCheckInReward.toLocaleString('vi-VN')} xu`}
               </span>
             </button>
 
@@ -222,7 +238,7 @@ export const GameMenuPage: React.FC = () => {
                 soundEffects.play('click');
                 navigate('/rooms');
               }}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-sm font-bold transition-all active:scale-95"
+              className="hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-sm font-bold transition-all active:scale-95"
             >
               <Users className="w-4 h-4" />
               <span>Chơi Phòng (Nhiều Game)</span>
@@ -230,7 +246,7 @@ export const GameMenuPage: React.FC = () => {
 
             <button
               onClick={() => navigate('/leaderboard')}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-sm font-bold transition-all active:scale-95"
+              className="hidden sm:flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-sm font-bold transition-all active:scale-95"
             >
               <Trophy className="w-4 h-4" />
               <span>Bảng Xếp Hạng</span>
@@ -292,16 +308,12 @@ export const GameMenuPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-10 sm:gap-y-12 pt-6">
             {filteredGames.map((game) => {
               const isAvailable = game.status === 'available';
-              const isFocused = visibleCardIds.has(game.id);
+              const isFocused = focusedGameId === game.id;
               return (
                 <div
                   key={game.id}
                   data-game-card-id={game.id}
-                  className={`transition-all duration-500 ease-out will-change-transform ${
-                    isFocused
-                      ? 'opacity-100 translate-y-0 scale-100'
-                      : 'opacity-85 translate-y-5 scale-[0.97]'
-                  }`}
+                  className="transition-transform duration-300 ease-out"
                 >
                 <Tilt3DCard
                   maxTilt={isAvailable ? 13 : 0}
@@ -369,7 +381,8 @@ export const GameMenuPage: React.FC = () => {
                           <img
                             src={game.icon3d}
                             alt={game.title}
-                            loading="lazy"
+                            loading="eager"
+                            decoding="async"
                             className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none`}
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
