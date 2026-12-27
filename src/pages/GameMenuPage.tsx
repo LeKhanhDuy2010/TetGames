@@ -43,6 +43,9 @@ export const GameMenuPage: React.FC = () => {
       rafId = 0;
       const isMobile = window.matchMedia('(max-width: 767px)').matches;
       if (!isMobile) {
+        document.querySelectorAll<HTMLElement>('[data-game-card-id]').forEach((el) => {
+          el.style.transform = '';
+        });
         setFocusedGameId(null);
         return;
       }
@@ -56,10 +59,18 @@ export const GameMenuPage: React.FC = () => {
 
       cards.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        // Skip cards completely outside the viewport
-        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
         const cardCenter = rect.top + rect.height / 2;
         const dist = Math.abs(cardCenter - viewportCenter);
+
+        // Smooth zero-flicker GPU scroll parallax (2D translate3d + scale avoids Android WebGL tile glitches!)
+        const raw = (cardCenter - viewportCenter) / (window.innerHeight * 0.65);
+        const clamped = Math.max(-1, Math.min(1, raw));
+        const scale = (1.02 - Math.abs(clamped) * 0.05).toFixed(3);
+        const ty = (clamped * 10).toFixed(1);
+        el.style.transform = `translate3d(0, ${ty}px, 0) scale(${scale})`;
+
+        // Skip cards completely outside the viewport for center-focus selection
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
         if (dist < bestDist) {
           bestDist = dist;
           bestId = el.getAttribute('data-game-card-id');
@@ -305,7 +316,7 @@ export const GameMenuPage: React.FC = () => {
             <p className="text-amber-100/80 text-sm">Không tìm thấy game phù hợp.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-10 sm:gap-y-12 pt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-10 sm:gap-y-12 pt-6 select-none">
             {filteredGames.map((game) => {
               const isAvailable = game.status === 'available';
               const isFocused = focusedGameId === game.id;
@@ -313,7 +324,7 @@ export const GameMenuPage: React.FC = () => {
                 <div
                   key={game.id}
                   data-game-card-id={game.id}
-                  className="transition-transform duration-300 ease-out"
+                  className="will-change-transform"
                 >
                 <Tilt3DCard
                   maxTilt={isAvailable ? 13 : 0}
@@ -333,10 +344,8 @@ export const GameMenuPage: React.FC = () => {
                         className="relative -mt-12 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center"
                         style={{ transform: 'translateZ(48px)' }}
                       >
-                        {/* Golden aura bursts in only on hover */}
-                        <div className="icon-aura-hover absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(253,224,71,0.65)_0%,rgba(245,158,11,0.22)_45%,transparent_72%)] blur-md pointer-events-none" />
-                        {/* Grounded 3D ambient shadow ellipse */}
-                        <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/60 blur-md pointer-events-none" />
+                        {/* Grounded 3D ambient shadow ellipse (no heavy blur-md tile blowout!) */}
+                        <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/50 pointer-events-none" />
                         {game.id === 'vongquay' ? (
                           <svg
                             viewBox="0 0 100 100"

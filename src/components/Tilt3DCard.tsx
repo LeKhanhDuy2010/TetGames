@@ -58,13 +58,14 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({
       }}
       onPointerCancel={resetTilt}
       style={{
-        transform,
-        transformStyle: 'preserve-3d',
+        transform: isHovering ? transform : undefined,
+        transformStyle: isHovering ? 'preserve-3d' : undefined,
+        backfaceVisibility: 'hidden',
         transition: isHovering
           ? 'transform 80ms ease-out'
-          : 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)',
+          : 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className={`relative will-change-transform ${className}`}
+      className={`relative ${className}`}
     >
       {children}
 
