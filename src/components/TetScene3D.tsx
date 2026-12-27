@@ -54,18 +54,24 @@ export const TetScene3D: React.FC = () => {
     const container = mountRef.current;
     if (!container) return;
 
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const isMobile = width < 768;
+
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: true,
+        powerPreference: isMobile ? 'default' : 'high-performance',
+      });
     } catch {
       // Graceful fallback if WebGL is unavailable on an older device
       return;
     }
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
@@ -121,7 +127,7 @@ export const TetScene3D: React.FC = () => {
     const coreGeo = new THREE.SphereGeometry(0.45, 10, 10);
 
     const lanterns: LanternItem[] = [];
-    const lanternCount = width < 640 ? 16 : 24;
+    const lanternCount = isMobile ? 8 : 20;
 
     for (let i = 0; i < lanternCount; i++) {
       const group = new THREE.Group();
@@ -185,7 +191,7 @@ export const TetScene3D: React.FC = () => {
     const coinHoleMat = new THREE.MeshBasicMaterial({ color: 0x3b070e });
 
     const coins: CoinItem[] = [];
-    const coinCount = width < 640 ? 12 : 20;
+    const coinCount = isMobile ? 7 : 18;
 
     for (let i = 0; i < coinCount; i++) {
       const mesh = new THREE.Group();
@@ -214,7 +220,7 @@ export const TetScene3D: React.FC = () => {
     }
 
     // ===== 3. Swirling 3D Blossom & Gold Stardust Vortex =====
-    const petalCount = width < 640 ? 160 : 280;
+    const petalCount = isMobile ? 80 : 240;
     const petalPos = new Float32Array(petalCount * 3);
     const petalColors = new Float32Array(petalCount * 3);
     const palette = [
@@ -254,8 +260,8 @@ export const TetScene3D: React.FC = () => {
     const fwColors = [0xffd700, 0xff4d6d, 0x34d399, 0xfbbf24, 0xf472b6, 0xfff3b0];
 
     const spawnFirework = () => {
-      if (fireworks.length >= 4) return;
-      const count = width < 640 ? 75 : 110;
+      if (fireworks.length >= (isMobile ? 2 : 4)) return;
+      const count = isMobile ? 45 : 100;
       const positions = new Float32Array(count * 3);
       const velocities = new Float32Array(count * 3);
 

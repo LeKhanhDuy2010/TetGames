@@ -15,7 +15,7 @@ const App: React.FC = () => {
   return (
     <AuthProvider>
       <Router>
-        <div className="relative min-h-screen flex flex-col bg-gradient-to-b from-[#2b0308] via-[#1a0105] to-[#0c0003] text-white selection:bg-amber-500 selection:text-red-950">
+        <div className="relative min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-gradient-to-b from-[#2b0308] via-[#1a0105] to-[#0c0003] text-white selection:bg-amber-500 selection:text-red-950">
           <TetScene3D />
           <Navbar />
 

@@ -47,17 +47,15 @@ export const Tilt3DCard: React.FC<Tilt3DCardProps> = ({
       ref={ref}
       onClick={onClick}
       onPointerMove={(e) => {
-        if (e.pointerType === 'mouse' || e.buttons > 0) {
+        // Only run 3D mouse tilt on desktop pointers — never hijack mobile finger scrolling!
+        if (e.pointerType === 'mouse' && maxTilt > 0) {
           setIsHovering(true);
           updateTilt(e.clientX, e.clientY);
         }
       }}
-      onPointerDown={(e) => {
-        setIsHovering(true);
-        updateTilt(e.clientX, e.clientY);
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') resetTilt();
       }}
-      onPointerUp={resetTilt}
-      onPointerLeave={resetTilt}
       onPointerCancel={resetTilt}
       style={{
         transform,

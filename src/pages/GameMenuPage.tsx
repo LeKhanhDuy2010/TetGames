@@ -94,7 +94,7 @@ export const GameMenuPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 relative z-10 space-y-6 sm:space-y-8">
+    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 relative z-10 space-y-6 sm:space-y-8 overflow-x-clip">
       {/* Live Admin Announcement Banner */}
       {siteSettings.announcement && (
         <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-red-600/25 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-bold shadow-lg animate-fadeIn">
@@ -121,7 +121,7 @@ export const GameMenuPage: React.FC = () => {
       {/* Hero Banner with 3D Parallax Tilt (translucent frosted glass so 3D world shines through!) */}
       <Tilt3DCard
         maxTilt={4.5}
-        className="overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#5a0a14]/55 via-[#35050b]/45 to-[#1a0206]/55 backdrop-blur-md p-5 sm:p-8 shadow-2xl"
+        className="overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#5a0a14]/75 via-[#35050b]/68 to-[#1a0206]/78 md:backdrop-blur-md p-5 sm:p-8 shadow-2xl"
       >
         <div
           className="absolute -right-10 -top-10 text-[120px] sm:text-[170px] opacity-15 pointer-events-none select-none"
@@ -295,10 +295,10 @@ export const GameMenuPage: React.FC = () => {
                   maxTilt={isAvailable ? 13 : 0}
                   glare={isAvailable}
                   onClick={() => handleOpenGame(game.id, game.status)}
-                  className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} backdrop-blur-xl shadow-[0_20px_40px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.32)] transition-all duration-200 ${
-                    isFocused ? 'is-active-focus ring-2 ring-amber-300/60 scale-[1.02]' : ''
+                  className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] transition-transform duration-200 ${
+                    isFocused ? 'is-active-focus ring-2 ring-amber-300/60 scale-[1.015]' : ''
                   } ${isAvailable
-                    ? 'cursor-pointer hover:shadow-[0_28px_55px_rgba(245,158,11,0.32),inset_0_1px_0_rgba(255,255,255,0.45)] active:border-b-[2px] active:translate-y-[5px]'
+                    ? 'cursor-pointer hover:shadow-[0_24px_45px_rgba(245,158,11,0.3),inset_0_1px_0_rgba(255,255,255,0.4)] active:border-b-[2px] active:translate-y-[5px]'
                     : 'opacity-75 cursor-not-allowed'
                     }`}
                 >
