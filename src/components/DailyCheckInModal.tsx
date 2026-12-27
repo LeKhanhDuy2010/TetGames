@@ -54,21 +54,21 @@ export const DailyCheckInModal: React.FC<DailyCheckInModalProps> = ({ isOpen, on
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md my-auto rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#3d0710] via-[#240308] to-[#140104] p-5 sm:p-6 shadow-2xl">
+      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto my-auto rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#3d0710] via-[#240308] to-[#140104] p-4 sm:p-6 shadow-2xl">
         <button
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/75 hover:text-white transition-all"
+          className="absolute top-3 right-3 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-all z-10"
           aria-label="Đóng"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Header */}
-        <div className="text-center mb-5">
-          <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center shadow-lg shadow-amber-900/40 text-2xl">
+        <div className="text-center mb-4">
+          <div className="w-12 h-12 mx-auto mb-2.5 rounded-2xl bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center shadow-lg shadow-amber-900/40 text-2xl">
             🧧
           </div>
-          <h2 className="text-xl font-black text-amber-200 font-serif-elegant">
+          <h2 className="text-lg sm:text-xl font-black text-amber-200 font-serif-elegant">
             Điểm Danh Nhận Lì Xì
           </h2>
           <p className="text-xs text-amber-100/70 mt-1">
@@ -122,7 +122,9 @@ export const DailyCheckInModal: React.FC<DailyCheckInModalProps> = ({ isOpen, on
                   +{reward.toLocaleString('vi-VN')}
                 </p>
                 {isCompleted && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 absolute top-1.5 right-1.5" />
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-400 text-emerald-950 flex items-center justify-center shadow border border-[#240308]">
+                    <CheckCircle2 className="w-3 h-3" />
+                  </span>
                 )}
               </div>
             );
@@ -164,10 +166,10 @@ export const DailyCheckInModal: React.FC<DailyCheckInModalProps> = ({ isOpen, on
         ) : hasCheckedInToday ? (
           <button
             disabled
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold text-sm cursor-not-allowed"
+            className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold text-xs sm:text-sm cursor-not-allowed text-center"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Đã điểm danh hôm nay • Hẹn gặp lại ngày mai!</span>
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Đã điểm danh hôm nay • Hẹn ngày mai!</span>
           </button>
         ) : (
           <button

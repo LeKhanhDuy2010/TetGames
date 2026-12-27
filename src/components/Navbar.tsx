@@ -112,7 +112,7 @@ export const Navbar: React.FC = () => {
               soundEffects.play('click');
               setCheckInOpen(true);
             }}
-            className="relative p-2 rounded-full bg-red-600/30 hover:bg-red-500/40 border border-amber-400/40 text-amber-200 transition-all active:scale-95"
+            className="relative w-8 h-8 flex items-center justify-center rounded-full bg-red-600/30 hover:bg-red-500/40 border border-amber-400/40 text-amber-200 transition-all active:scale-95 shrink-0"
             title="Điểm danh nhận thưởng mỗi ngày"
           >
             <Gift className="w-4 h-4" />
@@ -121,14 +121,14 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          {/* Admin 1-click shortcut (visible only to admin) */}
+          {/* Admin 1-click shortcut (circle on mobile, pill on desktop) */}
           {isAdmin && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/50 text-amber-200 text-xs font-black transition-all active:scale-95"
+              className="w-8 h-8 sm:w-auto sm:px-2.5 sm:py-1.5 flex items-center justify-center gap-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/50 text-amber-200 text-xs font-black transition-all active:scale-95 shrink-0"
               title="Trang Admin"
             >
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Admin</span>
             </Link>
           )}
@@ -136,7 +136,7 @@ export const Navbar: React.FC = () => {
           {/* Sound toggle */}
           <button
             onClick={toggleSound}
-            className={`p-2 rounded-full border transition-all active:scale-95 ${isMuted
+            className={`w-8 h-8 flex items-center justify-center rounded-full border transition-all active:scale-95 shrink-0 ${isMuted
                 ? 'bg-rose-950/60 border-rose-500/40 text-rose-300'
                 : 'bg-amber-500/20 border-amber-400/40 text-amber-300'
               }`}

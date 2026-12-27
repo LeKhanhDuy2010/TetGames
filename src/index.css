@@ -79,7 +79,8 @@
   transform-origin: 50px 44px;
 }
 
-.group:hover .wheel-disk-only {
+.group:hover .wheel-disk-only,
+.group.is-active-focus .wheel-disk-only {
   animation: fxWheelSpin 1.1s linear infinite;
 }
 
@@ -178,53 +179,60 @@
   will-change: transform;
 }
 
-.group:hover .icon-fx-baucua {
+.group:hover .icon-fx-baucua,
+.group.is-active-focus .icon-fx-baucua {
   animation: fxDiceRoll 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.group:hover .icon-fx-vongquay {
-  animation: fxWheelSpin 0.9s linear infinite;
-}
-
-.group:hover .icon-fx-xidach {
+.group:hover .icon-fx-xidach,
+.group.is-active-focus .icon-fx-xidach {
   animation: fxCardFlip 0.7s ease-in-out forwards;
 }
 
-.group:hover .icon-fx-caoba {
+.group:hover .icon-fx-caoba,
+.group.is-active-focus .icon-fx-caoba {
   animation: fxCardFlip 0.6s ease-in-out forwards;
 }
 
-.group:hover .icon-fx-xocdia {
+.group:hover .icon-fx-xocdia,
+.group.is-active-focus .icon-fx-xocdia {
   animation: fxCoinFlip 0.75s ease-in-out forwards;
 }
 
-.group:hover .icon-fx-gieoque {
+.group:hover .icon-fx-gieoque,
+.group.is-active-focus .icon-fx-gieoque {
   animation: fxShake 0.55s ease-in-out infinite;
 }
 
-.group:hover .icon-fx-boc-lixi {
+.group:hover .icon-fx-boc-lixi,
+.group.is-active-focus .icon-fx-boc-lixi {
   animation: fxShake 0.5s ease-in-out infinite;
 }
 
-.group:hover .icon-fx-nophao {
+.group:hover .icon-fx-nophao,
+.group.is-active-focus .icon-fx-nophao {
   animation: fxShake 0.3s ease-in-out infinite;
   filter: brightness(1.25) drop-shadow(0 0 18px rgba(255, 100, 50, 0.9));
 }
 
-.group:hover .icon-fx-loto {
+.group:hover .icon-fx-loto,
+.group.is-active-focus .icon-fx-loto {
   animation: fxShake 0.6s ease-in-out infinite;
 }
 
-.group:hover .icon-fx-nemvong {
+.group:hover .icon-fx-nemvong,
+.group.is-active-focus .icon-fx-nemvong {
   animation: fxBullseye 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.group:hover .icon-fx-dovui {
+.group:hover .icon-fx-dovui,
+.group.is-active-focus .icon-fx-dovui {
   transform: translateY(-12px) scale(1.2);
   filter: brightness(1.25) drop-shadow(0 0 20px rgba(250, 204, 21, 0.85));
 }
 
-.group:hover .icon-fx-cangua {
+.group:hover .icon-fx-cangua,
+.group.is-active-focus .icon-fx-cangua {
   animation: fxGallop 0.65s ease-in-out infinite;
 }
 
@@ -234,7 +242,8 @@
   transition: opacity 280ms ease, transform 280ms ease;
 }
 
-.group:hover .icon-aura-hover {
+.group:hover .icon-aura-hover,
+.group.is-active-focus .icon-aura-hover {
   opacity: 0.95;
   transform: scale(1.22);
 }
