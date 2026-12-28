@@ -1,5 +1,331 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+
+const MOBILE_LANTERNS = [
+  { id: 0, left: '3%', size: 52, dur: '17s', delay: '-2s', sway: '16px', op: 0.94, glyph: '福' },
+  { id: 1, left: '78%', size: 58, dur: '19s', delay: '-9s', sway: '-18px', op: 0.96, glyph: '祿' },
+  { id: 2, left: '18%', size: 36, dur: '22s', delay: '-14s', sway: '13px', op: 0.74, glyph: '春' },
+  { id: 3, left: '64%', size: 40, dur: '20s', delay: '-5s', sway: '-14px', op: 0.78, glyph: '壽' },
+  { id: 4, left: '84%', size: 38, dur: '21s', delay: '-11s', sway: '-11px', op: 0.76, glyph: '福' },
+  { id: 5, left: '9%', size: 44, dur: '18s', delay: '-7s', sway: '17px', op: 0.85, glyph: '財' },
+];
+
+const MOBILE_PETALS = [
+  { left: '8%', dur: '11s', delay: '-1s', color: '#fde047', size: 7 },
+  { left: '22%', dur: '14s', delay: '-6s', color: '#fda4af', size: 6 },
+  { left: '38%', dur: '12s', delay: '-3s', color: '#fcd34d', size: 6 },
+  { left: '54%', dur: '15s', delay: '-9s', color: '#f9a8d4', size: 7 },
+  { left: '70%', dur: '13s', delay: '-5s', color: '#fde047', size: 5 },
+  { left: '84%', dur: '11.5s', delay: '-8s', color: '#fda4af', size: 6 },
+  { left: '92%', dur: '14.5s', delay: '-2s', color: '#fbbf24', size: 6 },
+  { left: '15%', dur: '13.5s', delay: '-10s', color: '#f9a8d4', size: 5 },
+  { left: '62%', dur: '12.5s', delay: '-4s', color: '#fde047', size: 7 },
+];
+
+const MOBILE_SPARKS = [
+  { left: '12%', top: '14%', dur: '2.8s', delay: '0s', size: 3 },
+  { left: '78%', top: '18%', dur: '3.4s', delay: '-1.1s', size: 4 },
+  { left: '32%', top: '26%', dur: '2.5s', delay: '-0.6s', size: 2.5 },
+  { left: '88%', top: '42%', dur: '3.1s', delay: '-1.9s', size: 3 },
+  { left: '18%', top: '58%', dur: '2.9s', delay: '-0.8s', size: 3 },
+  { left: '72%', top: '68%', dur: '3.6s', delay: '-2.2s', size: 3.5 },
+  { left: '48%', top: '12%', dur: '3.2s', delay: '-1.5s', size: 2.5 },
+  { left: '8%', top: '76%', dur: '2.7s', delay: '-0.4s', size: 2.5 },
+];
+
+interface AirRipple {
+  id: number;
+  x: number;
+  y: number;
+}
+
+const MobileFestivalSky: React.FC = () => {
+  const [ripples, setRipples] = useState<AirRipple[]>([]);
+  const outerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const innerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const physicsRef = useRef(
+    MOBILE_LANTERNS.map(() => ({ ox: 0, oy: 0, vx: 0, vy: 0 }))
+  );
+
+  // Real-time 2D spring-repulsion air physics on hover / touch-drag / tap (zero React re-renders!)
+  useEffect(() => {
+    const pointer = { x: -9999, y: -9999, active: false, lastBurst: 0 };
+    const RADIUS = 115;
+
+    const pushFromPoint = (px: number, py: number, strength: number) => {
+      outerRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height * 0.42;
+        const dx = cx - px;
+        const dy = cy - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0 && dist < RADIUS) {
+          const factor = (1 - dist / RADIUS) * strength;
+          const p = physicsRef.current[i];
+          p.vx += (dx / dist) * factor;
+          p.vy += (dy / dist) * factor * 0.55;
+        }
+      });
+    };
+
+    const spawnRipple = (x: number, y: number) => {
+      const id = Date.now() + Math.random();
+      setRipples((prev) => [...prev.slice(-3), { id, x, y }]);
+      window.setTimeout(() => {
+        setRipples((prev) => prev.filter((r) => r.id !== id));
+      }, 900);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      pushFromPoint(e.clientX, e.clientY, 1.35);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      pushFromPoint(e.clientX, e.clientY, 4.2);
+
+      // Only spawn ripple if user tapped near a lantern
+      let hitLantern = false;
+      outerRefs.current.forEach((el) => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const dist = Math.hypot(rect.left + rect.width / 2 - e.clientX, rect.top + rect.height * 0.42 - e.clientY);
+        if (dist < 78) hitLantern = true;
+      });
+      if (hitLantern) spawnRipple(e.clientX, e.clientY);
+    };
+
+    const onPointerUp = () => {
+      pointer.active = false;
+    };
+
+    let rafId = 0;
+    const step = () => {
+      if (pointer.active) {
+        pushFromPoint(pointer.x, pointer.y, 0.55);
+      }
+
+      physicsRef.current.forEach((p, i) => {
+        // Gentle spring back to natural float path + silky air damping
+        p.vx -= p.ox * 0.011;
+        p.vy -= p.oy * 0.011;
+        p.vx *= 0.9;
+        p.vy *= 0.9;
+        p.ox = Math.max(-95, Math.min(95, p.ox + p.vx));
+        p.oy = Math.max(-65, Math.min(65, p.oy + p.vy));
+
+        const el = innerRefs.current[i];
+        if (el) {
+          const tilt = Math.max(-24, Math.min(24, p.vx * 3.4));
+          el.style.transform = `translate3d(${p.ox.toFixed(1)}px, ${p.oy.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+        }
+      });
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    rafId = window.requestAnimationFrame(step);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
+  return (
+    <>
+      {/* Back Velvet Sky + Stars + Petals */}
+      <div
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 0%, rgba(153,27,27,0.42) 0%, rgba(22,2,5,0) 58%), radial-gradient(ellipse at 50% 100%, rgba(180,83,9,0.24) 0%, rgba(22,2,5,0) 55%), linear-gradient(180deg, #2b040a 0%, #1a0206 55%, #0d0003 100%)',
+          contain: 'strict',
+        }}
+        aria-hidden="true"
+      >
+        {MOBILE_SPARKS.map((sp, i) => (
+          <span
+            key={i}
+            className="mobile-spark-twinkle absolute rounded-full bg-amber-200 shadow-[0_0_8px_rgba(253,224,71,0.9)]"
+            style={
+              {
+                left: sp.left,
+                top: sp.top,
+                width: sp.size,
+                height: sp.size,
+                '--spark-dur': sp.dur,
+                '--spark-delay': sp.delay,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+
+        {MOBILE_PETALS.map((p, i) => (
+          <span
+            key={i}
+            className="mobile-petal-fall absolute top-0 rounded-full"
+            style={
+              {
+                left: p.left,
+                width: p.size,
+                height: p.size * 0.72,
+                backgroundColor: p.color,
+                borderRadius: '60% 40% 60% 40%',
+                boxShadow: `0 0 6px ${p.color}`,
+                '--petal-dur': p.dur,
+                '--petal-delay': p.delay,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      {/* Top Interactive Layer: Ultra-Detailed 3D/4D Sky Lanterns with Live Air Physics! */}
+      <div
+        className="fixed inset-0 z-30 pointer-events-none overflow-hidden"
+        aria-hidden="true"
+      >
+        {/* True circular air-push ripple rings at exact tap point */}
+        {ripples.map((r) => (
+          <div
+            key={r.id}
+            className="pointer-events-none fixed -translate-x-1/2 -translate-y-1/2 w-12 h-12"
+            style={{ left: r.x, top: r.y }}
+          >
+            <span className="mobile-air-ripple block w-12 h-12 rounded-full border border-white/60 bg-white/10" />
+            <span className="mobile-air-ripple-delayed absolute inset-0 block w-12 h-12 rounded-full border border-amber-200/50" />
+          </div>
+        ))}
+
+        {MOBILE_LANTERNS.map((l, idx) => (
+            <div
+              key={l.id}
+              ref={(el) => { outerRefs.current[idx] = el; }}
+              className="mobile-lantern-float absolute top-0 pointer-events-none select-none"
+              style={
+                {
+                  left: l.left,
+                  width: l.size,
+                  '--lantern-dur': l.dur,
+                  '--lantern-delay': l.delay,
+                  '--lantern-sway': l.sway,
+                  '--lantern-op': l.op,
+                  WebkitTapHighlightColor: 'transparent',
+                } as React.CSSProperties
+              }
+            >
+              {/* Inner physics wrapper: reacts to hover, swipe & tap in real time! */}
+              <div ref={(el) => { innerRefs.current[idx] = el; }}>
+              <svg viewBox="0 0 76 116" className="w-full h-auto overflow-visible drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)]">
+                <defs>
+                  {/* Multi-layered 3D silk volume gradient */}
+                  <radialGradient id={`mlGlow${l.id}`} cx="42%" cy="38%" r="60%">
+                    <stop offset="0%" stopColor="#fff7be" stopOpacity="0.98" />
+                    <stop offset="22%" stopColor="#fde047" stopOpacity="0.92" />
+                    <stop offset="48%" stopColor="#f97316" stopOpacity="0.92" />
+                    <stop offset="76%" stopColor="#dc2626" stopOpacity="0.96" />
+                    <stop offset="100%" stopColor="#5b0b0b" stopOpacity="1" />
+                  </radialGradient>
+                  {/* Outer atmospheric warm halo */}
+                  <radialGradient id={`mlHalo${l.id}`} cx="50%" cy="46%" r="50%">
+                    <stop offset="0%" stopColor="#fef08a" stopOpacity="0.52" />
+                    <stop offset="48%" stopColor="#f59e0b" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                  </radialGradient>
+                  {/* Metallic brass cap gradient */}
+                  <linearGradient id={`mlBrass${l.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#78350f" />
+                    <stop offset="25%" stopColor="#fde047" />
+                    <stop offset="52%" stopColor="#fff7d6" />
+                    <stop offset="78%" stopColor="#d97706" />
+                    <stop offset="100%" stopColor="#451a03" />
+                  </linearGradient>
+                  {/* Silk specular sheen */}
+                  <linearGradient id={`mlSheen${l.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                    <stop offset="45%" stopColor="#fef08a" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Atmospheric warm halo */}
+                <circle cx="38" cy="44" r="35" fill={`url(#mlHalo${l.id})`} className="mobile-lantern-candle" />
+
+                {/* Top hanging wire loop */}
+                <path d="M33 10 Q38 1 43 10" fill="none" stroke={`url(#mlBrass${l.id})`} strokeWidth="2" />
+                <circle cx="38" cy="4" r="2" fill="#fef08a" stroke="#92400e" strokeWidth="0.7" />
+
+                {/* Ornate top brass crown */}
+                <path d="M24 14 Q38 9 52 14 L50 19 Q38 15.5 26 19 Z" fill={`url(#mlBrass${l.id})`} stroke="#78350f" strokeWidth="0.9" />
+                {[28, 33, 38, 43, 48].map((rx) => (
+                  <circle key={rx} cx={rx} cy="15.5" r="0.9" fill="#fef9c3" />
+                ))}
+
+                {/* Sculpted 3D spherical silk body */}
+                <ellipse cx="38" cy="44" rx="25" ry="27" fill={`url(#mlGlow${l.id})`} stroke="#fbbf24" strokeWidth="1.2" strokeOpacity="0.75" />
+
+                {/* Curved 3D bamboo ribs for real depth */}
+                <ellipse cx="38" cy="44" rx="19" ry="26.5" fill="none" stroke="#991b1b" strokeWidth="0.8" opacity="0.42" />
+                <ellipse cx="38" cy="44" rx="12" ry="26.8" fill="none" stroke="#fef08a" strokeWidth="0.9" opacity="0.45" />
+                <ellipse cx="38" cy="44" rx="5.5" ry="27" fill="none" stroke="#fef08a" strokeWidth="0.7" opacity="0.3" />
+                <line x1="13" y1="44" x2="63" y2="44" stroke="#f59e0b" strokeWidth="0.7" opacity="0.32" />
+
+                {/* Glossy specular arc reflection */}
+                <path d="M21 30 Q26 20 36 21" fill="none" stroke={`url(#mlSheen${l.id})`} strokeWidth="4" strokeLinecap="round" />
+
+                {/* Inner warm breathing candle core */}
+                <ellipse cx="38" cy="45" rx="9" ry="11" fill="#fffbeb" opacity="0.52" className="mobile-lantern-candle" />
+
+                {/* Traditional gold medallion emblem */}
+                <circle cx="38" cy="44" r="9.5" fill="#7f1d1d" fillOpacity="0.42" stroke="#fde047" strokeWidth="1.1" strokeOpacity="0.85" />
+                <text
+                  x="38"
+                  y="48"
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontWeight="900"
+                  fill="#fef08a"
+                  style={{ fontFamily: 'serif' }}
+                >
+                  {l.glyph}
+                </text>
+
+                {/* Ornate bottom brass collar */}
+                <path d="M26 69 Q38 72.5 50 69 L51 74.5 Q38 77.5 25 74.5 Z" fill={`url(#mlBrass${l.id})`} stroke="#78350f" strokeWidth="0.9" />
+                {[28, 33, 38, 43, 48].map((rx) => (
+                  <circle key={rx} cx={rx} cy="72.5" r="0.9" fill="#fef9c3" />
+                ))}
+
+                {/* Layered silk tassel with ornate gold & jade beads */}
+                <line x1="38" y1="76" x2="38" y2="87" stroke="#facc15" strokeWidth="2.2" />
+                <circle cx="38" cy="83" r="3.2" fill="#dc2626" stroke="#fde047" strokeWidth="1" />
+                <circle cx="38" cy="88" r="2.2" fill="#10b981" stroke="#fef08a" strokeWidth="0.8" />
+                {/* Fanned golden tassel strands */}
+                <path d="M38 90 L33 109 M38 90 L35.5 112 M38 90 L38 114 M38 90 L40.5 112 M38 90 L43 109" stroke="#facc15" strokeWidth="1.4" strokeLinecap="round" opacity="0.92" />
+                <path d="M38 90 L34.5 107 M38 90 L41.5 107" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
+              </svg>
+              </div>
+            </div>
+        ))}
+      </div>
+    </>
+  );
+};
 
 interface LanternItem {
   group: THREE.Group;
@@ -49,8 +375,18 @@ function createGlowTexture(colorInner: string, colorOuter: string): THREE.Canvas
 
 export const TetScene3D: React.FC = () => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   useEffect(() => {
+    const check = () => setIsMobileView(window.innerWidth < 768);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  useEffect(() => {
+    if (isMobileView) return;
     const container = mountRef.current;
     if (!container) return;
 
@@ -464,7 +800,11 @@ export const TetScene3D: React.FC = () => {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [isMobileView]);
+
+  if (isMobileView) {
+    return <MobileFestivalSky />;
+  }
 
   return (
     <div

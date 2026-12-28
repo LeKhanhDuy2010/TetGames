@@ -251,6 +251,132 @@
   transform: scale(1.22);
 }
 
+/* ===== Mobile Pure-CSS Festival Sky Lanterns & Blossoms (120fps, zero WebGL lag!) ===== */
+@keyframes skyLanternFloat {
+  0% {
+    transform: translate3d(0, 108vh, 0) rotate(-3deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--lantern-op, 0.85);
+  }
+  50% {
+    transform: translate3d(var(--lantern-sway, 16px), 48vh, 0) rotate(3deg);
+  }
+  90% {
+    opacity: var(--lantern-op, 0.85);
+  }
+  100% {
+    transform: translate3d(0, -18vh, 0) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+@keyframes skyCandleFlicker {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes skyPetalFall {
+  0% {
+    transform: translate3d(0, -6vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(20px, 50vh, 0) rotate(180deg);
+  }
+  88% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(-12px, 106vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes skySparkTwinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+.mobile-lantern-float {
+  animation: skyLanternFloat var(--lantern-dur, 18s) linear infinite;
+  animation-delay: var(--lantern-delay, 0s);
+  will-change: transform, opacity;
+}
+
+@keyframes skyLanternAirNudge {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  22% {
+    transform: translate3d(var(--nudge-x, 54px), var(--nudge-y, -18px), 0) rotate(var(--nudge-rot, 18deg));
+  }
+  48% {
+    transform: translate3d(calc(var(--nudge-x, 54px) * 0.72), var(--nudge-y, -18px), 0) rotate(calc(var(--nudge-rot, 18deg) * -0.45));
+  }
+  75% {
+    transform: translate3d(calc(var(--nudge-x, 54px) * 0.25), -4px, 0) rotate(calc(var(--nudge-rot, 18deg) * 0.18));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes skyAirRipple {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.25);
+    opacity: 0;
+  }
+}
+
+.mobile-lantern-nudge {
+  animation: skyLanternAirNudge 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mobile-air-ripple {
+  animation: skyAirRipple 0.7s ease-out forwards;
+}
+
+.mobile-air-ripple-delayed {
+  animation: skyAirRipple 0.85s ease-out 0.12s forwards;
+  opacity: 0;
+}
+
+.mobile-lantern-candle {
+  transform-origin: center;
+  animation: skyCandleFlicker 2.4s ease-in-out infinite;
+}
+
+.mobile-petal-fall {
+  animation: skyPetalFall var(--petal-dur, 12s) linear infinite;
+  animation-delay: var(--petal-delay, 0s);
+}
+
+.mobile-spark-twinkle {
+  animation: skySparkTwinkle var(--spark-dur, 3.2s) ease-in-out infinite;
+  animation-delay: var(--spark-delay, 0s);
+}
+
 /* ===== Mobile Active Card Metallic Gold Shimmer (GPU-light, 1 card at a time!) ===== */
 @keyframes cardShimmerSweep {
   0% {
