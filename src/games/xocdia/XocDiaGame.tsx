@@ -24,7 +24,6 @@ export const XocDiaGame: React.FC = () => {
   const [bets, setBets] = useState<Partial<Record<BetKey, number>>>({});
   const [coinsResult, setCoinsResult] = useState<('red' | 'white')[]>(['red', 'white', 'red', 'white']);
   const [status, setStatus] = useState<'idle' | 'shaking' | 'open'>('idle');
-  const [resultText, setResultText] = useState<string | null>(null);
   const [history, setHistory] = useState<('C' | 'L')[]>([]);
   const [checkInOpen, setCheckInOpen] = useState(false);
 
@@ -46,7 +45,6 @@ export const XocDiaGame: React.FC = () => {
     setBets((prev) => ({ ...prev, [key]: (prev[key] || 0) + chip }));
     if (status === 'open') {
       setStatus('idle');
-      setResultText(null);
     }
   };
 
@@ -60,7 +58,6 @@ export const XocDiaGame: React.FC = () => {
   const handleShake = () => {
     if (status === 'shaking') return;
     setStatus('shaking');
-    setResultText(null);
     soundEffects.playDiceShake(1600);
 
     setTimeout(() => {
@@ -99,15 +96,24 @@ export const XocDiaGame: React.FC = () => {
       if (totalReturn > 0) {
         updateCoins(totalReturn);
         soundEffects.playWin();
-        setResultText(
-          `🎉 Ra ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'})! Trúng: ${wins.join(', ')}`
+        showGameNotice(
+          `Ra ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'})\nTrúng: ${wins.join(', ')}`,
+          'success',
+          '🎉 Thắng lớn!'
         );
       } else if (totalBet > 0) {
-        setResultText(
-          `😢 Ra ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'}). Mất ${totalBet} xu.`
+        showGameNotice(
+          `Ra ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'})\nMất ${totalBet} xu.`,
+          'error',
+          '😢 Trượt rồi!'
         );
       } else {
-        setResultText(`✨ Kết quả: ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'})`);
+        showGameNotice(
+          `Ra ${redCount} Đỏ ${4 - redCount} Trắng (${isEven ? 'CHẴN' : 'LẺ'})`,
+          'info',
+          '✨ Kết quả Xóc Đĩa',
+          2200
+        );
       }
       setBets({});
     }, 1600);
@@ -171,12 +177,6 @@ export const XocDiaGame: React.FC = () => {
                 {h}
               </span>
             ))}
-          </div>
-        )}
-
-        {resultText && (
-          <div className="p-3 rounded-2xl bg-black/50 border border-amber-400/40 text-xs sm:text-sm font-bold text-amber-200 animate-fadeIn">
-            {resultText}
           </div>
         )}
 

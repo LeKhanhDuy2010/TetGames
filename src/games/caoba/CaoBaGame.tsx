@@ -120,13 +120,10 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
   const [playerHand, setPlayerHand] = useState<Card[]>([]);
   const [dealerHand, setDealerHand] = useState<Card[]>([]);
   const [revealed, setRevealed] = useState(false);
-  const [resultMsg, setResultMsg] = useState<string | null>(null);
-  const [resultTone, setResultTone] = useState<'win' | 'lose' | 'push' | null>(null);
   const [checkInOpen, setCheckInOpen] = useState(false);
 
   // Party mode (2-4 local players)
   const [partyHands, setPartyHands] = useState<{ name: string; avatar: string; hand: Card[] }[]>([]);
-  const [partyWinner, setPartyWinner] = useState<string | null>(null);
 
   const isOutOfCoins = !partyMode && player.coins < 50 && !playerHand.length;
 
@@ -151,8 +148,6 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
     setPlayerHand(pHand);
     setDealerHand(dHand);
     setRevealed(false);
-    setResultMsg(null);
-    setResultTone(null);
   };
 
   const handleRevealSolo = () => {
@@ -165,17 +160,14 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
       const totalReturn = betAmount + betAmount * pe.mult;
       updateCoins(totalReturn);
       soundEffects.playWin();
-      setResultTone('win');
-      setResultMsg(`🎉 Thắng lớn! ${pe.label} hạ ${de.label} (+${betAmount * pe.mult} xu)`);
+      showGameNotice(`${pe.label} hạ ${de.label}\n+${betAmount * pe.mult} xu`, 'success', '🎉 Thắng lớn!');
     } else if (cmp < 0) {
       soundEffects.play('click');
-      setResultTone('lose');
-      setResultMsg(`😢 Thua rồi! Nhà Cái ${de.label} thắng ${pe.label} (-${betAmount} xu)`);
+      showGameNotice(`Nhà Cái ${de.label} thắng ${pe.label}\n-${betAmount} xu`, 'error', '😢 Thua rồi!');
     } else {
       updateCoins(betAmount);
       soundEffects.playCoin();
-      setResultTone('push');
-      setResultMsg(`🤝 Hòa! Cùng ${pe.label} (Hoàn ${betAmount} xu)`);
+      showGameNotice(`Cùng ${pe.label}\nHoàn ${betAmount} xu`, 'warning', '🤝 Hòa!');
     }
   };
 
@@ -199,8 +191,9 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
       }
     }
     setPartyHands(seats);
-    setPartyWinner(`${seats[bestIdx].avatar} ${seats[bestIdx].name} (${evalCao(seats[bestIdx].hand).label})`);
+    const label = `${seats[bestIdx].avatar} ${seats[bestIdx].name} (${evalCao(seats[bestIdx].hand).label})`;
     soundEffects.playWin();
+    showGameNotice(label, 'success', '🏆 Nhất bàn!');
   };
 
   return (
@@ -212,7 +205,6 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
               setPartyMode(false);
               setPlayerHand([]);
               setDealerHand([]);
-              setResultMsg(null);
             }}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!partyMode ? 'bg-amber-400 text-red-950 shadow' : 'text-amber-200/70'
               }`}
@@ -280,19 +272,6 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
               )}
             </div>
           </div>
-
-          {resultMsg && (
-            <div
-              className={`p-3.5 rounded-2xl text-center text-sm font-black border animate-fadeIn ${resultTone === 'win'
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100'
-                : resultTone === 'push'
-                  ? 'bg-amber-500/20 border-amber-400/40 text-amber-100'
-                  : 'bg-rose-500/25 border-rose-400/50 text-rose-100'
-                }`}
-            >
-              {resultMsg}
-            </div>
-          )}
 
           {isOutOfCoins && (
             <div className="p-3 rounded-2xl bg-rose-950/85 border border-rose-400/40 text-center text-xs text-rose-100 space-y-2">
@@ -362,12 +341,6 @@ export const CaoBaGame: React.FC<CaoBaGameProps> = ({ initialPartyMode = false }
             </h2>
             <p className="text-[10px] sm:text-xs text-white/65">Chia nhanh 4 tụ trên 1 máy!</p>
           </div>
-
-          {partyWinner && (
-            <div className="p-2 sm:p-3 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-center text-xs sm:text-sm font-black text-yellow-200">
-              🏆 Nhất bàn: {partyWinner}
-            </div>
-          )}
 
           <div className="grid grid-cols-2 gap-1.5 sm:gap-3">
             {partyHands.map((seat, i) => (

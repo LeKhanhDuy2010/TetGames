@@ -51,7 +51,7 @@ export const GAMES: GameDefinition[] = [
     id: 'xidach',
     title: 'Xì Dách (21 Điểm)',
     subtitle: 'Solo & Chơi Phòng P2P',
-    description: 'Trò bài quốc dân mỗi dịp Tết về. Rút bài đạt Xì Bàng, Xì Dách hoặc Ngũ Linh — hỗ trợ mở phòng đấu cả bàn!',
+    description: 'Trò bài quốc dân mỗi dịp Tết về. Rút bài đạt Xì Bàn, Xì Dách hoặc Ngũ Linh — hỗ trợ mở phòng đấu cả bàn!',
     emoji: '🃏',
     icon3d: 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Joker/3D/joker_3d.png',
     category: 'bai',

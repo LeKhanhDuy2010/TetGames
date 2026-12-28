@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Dices, RefreshCw, Trophy } from 'lucide-react';
+import { Dices, RefreshCw } from 'lucide-react';
+import { showGameNotice } from '../../components/GameNoticePopup';
 import { soundEffects } from '../tet/soundEffects';
 
 const TRACK_LEN = 20;
@@ -58,7 +59,12 @@ export const CaNguaGame: React.FC = () => {
         if (targetPos >= TRACK_LEN) {
           setWinner(current);
           soundEffects.playWin();
-          setMessage(`🏆 Đội ${current.name} (${current.emoji}) tung được ${rolled} và về đích đầu tiên!`);
+          setMessage(`🏆 Đội ${current.name} (${current.emoji}) về đích đầu tiên!`);
+          showGameNotice(
+            `Đội ${current.name} (${current.emoji}) tung được ${rolled} và về đích đầu tiên!`,
+            'success',
+            '🏆 VÔ ĐỊCH!'
+          );
         } else if (kickedName) {
           setMessage(`💥 Đội ${current.name} tung ${rolled}, ĐÁ đội ${kickedName} lùi 3 bước!`);
         } else {
@@ -98,13 +104,6 @@ export const CaNguaGame: React.FC = () => {
       </div>
 
       <div className="rounded-3xl border-2 border-amber-400/35 bg-gradient-to-b from-emerald-950 via-[#0e2a1f] to-[#081912] p-3 sm:p-6 shadow-2xl space-y-2.5 sm:space-y-4">
-        {winner && (
-          <div className="p-2.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-400 text-red-950 text-center text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-lg animate-fadeIn">
-            <Trophy className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span>CHÚC MỪNG ĐỘI {winner.name.toUpperCase()} VÔ ĐỊCH! 🎉</span>
-          </div>
-        )}
-
         {/* Lanes */}
         <div className="space-y-2 sm:space-y-3">
           {horses.map((h) => {

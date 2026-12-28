@@ -56,7 +56,6 @@ const BauCuaGame: React.FC = () => {
   const [shakeCountdown, setShakeCountdown] = useState<number>(0);
   const [showRevealEffects, setShowRevealEffects] = useState<boolean>(false);
   const [history, setHistory] = useState<BauCuaItem[][]>([]);
-  const [resultMessage, setResultMessage] = useState<string | null>(null);
 
   const totalActiveBets = (Object.values(bets) as number[]).reduce((a, b) => a + b, 0);
   const isOutOfCoins = mode === 'coins' && coins < 50 && totalActiveBets === 0;
@@ -93,7 +92,6 @@ const BauCuaGame: React.FC = () => {
   // Shake the bowl (3 giây có đếm ngược)
   const handleShake = () => {
     setBowlState('shaking');
-    setResultMessage(null);
     setShakeCountdown(3);
     soundEffects.playCountdownTick(3);
     soundEffects.playDiceShake(3000);
@@ -157,18 +155,14 @@ const BauCuaGame: React.FC = () => {
         const netProfit = returnAmount - totalBetAmount;
         if (netProfit > 0) {
           soundEffects.playWin();
-          setResultMessage(`🎉 Thắng lớn! Trúng ${wonDetails.join(', ')}: Lãi +${netProfit} Xu Lộc Tết!`);
+          showGameNotice(`Trúng ${wonDetails.join(', ')}\nLãi +${netProfit} Xu Lộc Tết!`, 'success', '🎉 Thắng lớn!');
         } else if (netProfit === 0) {
-          setResultMessage(`🤝 Hòa vốn! Trúng ${wonDetails.join(', ')}: Hoàn lại đủ ${returnAmount} xu.`);
+          showGameNotice(`Trúng ${wonDetails.join(', ')}\nHoàn lại đủ ${returnAmount} xu.`, 'warning', '🤝 Hòa vốn!');
         } else {
-          setResultMessage(`🙂 Trúng ${wonDetails.join(', ')} gỡ lại được ${returnAmount} xu (âm ${Math.abs(netProfit)} xu).`);
+          showGameNotice(`Trúng ${wonDetails.join(', ')} gỡ được ${returnAmount} xu\n(âm ${Math.abs(netProfit)} xu).`, 'warning', '🙂 Gỡ một phần');
         }
-      } else {
-        setResultMessage(
-          totalBetAmount > 0
-            ? `😅 Tiếc quá! Các con bạn đặt không xuất hiện. Bạn mất ${totalBetAmount} xu.`
-            : `Đã mở bát!`
-        );
+      } else if (totalBetAmount > 0) {
+        showGameNotice(`Các con bạn đặt không xuất hiện.\nMất ${totalBetAmount} xu.`, 'error', '😅 Tiếc quá!');
       }
       setBets({});
     } else {
@@ -178,12 +172,12 @@ const BauCuaGame: React.FC = () => {
 
       if (p1Count > p2Count) {
         soundEffects.playWin();
-        setResultMessage(`🏆 Chàng Trai thắng (${p1Count} vs ${p2Count})! Cô Gái phải: "${selectedDare}"!`);
+        showGameNotice(`Chàng Trai thắng (${p1Count} vs ${p2Count})!\nCô Gái phải: "${selectedDare}"`, 'success', '🏆 Kết quả Kèo Đôi');
       } else if (p2Count > p1Count) {
         soundEffects.playWin();
-        setResultMessage(`🏆 Cô Gái thắng (${p2Count} vs ${p1Count})! Chàng Trai phải: "${selectedDare}"!`);
+        showGameNotice(`Cô Gái thắng (${p2Count} vs ${p1Count})!\nChàng Trai phải: "${selectedDare}"`, 'success', '🏆 Kết quả Kèo Đôi');
       } else {
-        setResultMessage(`🤝 Hòa nhau (${p1Count} đều)! Cả hai cùng cụng ly hoặc ôm nhau 1 cái! 💕`);
+        showGameNotice(`Hòa nhau (${p1Count} đều)!\nCả hai cùng cụng ly hoặc ôm nhau 1 cái! 💕`, 'info', '🤝 Hòa nhau');
       }
     }
   };
@@ -354,13 +348,6 @@ const BauCuaGame: React.FC = () => {
             </button>
           )}
         </div>
-
-        {/* Result Announcement */}
-        {resultMessage && (
-          <div className="mt-2.5 sm:mt-4 p-2.5 sm:p-3.5 bg-black/50 border border-amber-400/40 rounded-2xl text-amber-200 text-xs sm:text-sm font-bold animate-fadeIn">
-            {resultMessage}
-          </div>
-        )}
 
       </div>
 

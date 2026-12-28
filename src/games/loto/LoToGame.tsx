@@ -10,7 +10,6 @@ import {
   Check,
   Users,
   Sparkles,
-  Trophy,
   Plus,
   LogIn,
   Trash2,
@@ -712,6 +711,12 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setAutoPlay(false);
     soundEffects.playWin();
     speakVietnamese(`Chúc mừng ${winInfo.name} trúng vé màu ${theme.label} đã Kinh rồi!`, voiceOn);
+    showNotice(
+      `Chúc mừng ${winInfo.name} đã chiến thắng\n(vé màu ${theme.label}, hàng ${winInfo.rowIndex + 1})! +${TICKET_PRICE * 3} xu`,
+      'success',
+      'KINH RỒI!!! 🎉',
+      0
+    );
 
     // Prize payout to winner's wallet
     const prize = TICKET_PRICE * 3;
@@ -798,6 +803,12 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
             setAutoPlay(false);
             soundEffects.playWin();
             speakVietnamese(`Chúc mừng ${msg.winner.name} đã Kinh rồi!`, voiceOn);
+            showNotice(
+              `Chúc mừng ${msg.winner.name} đã chiến thắng${msg.winner.ticketColor ? `\n(vé màu ${msg.winner.ticketColor}, hàng ${msg.winner.rowIndex + 1})` : ` (hàng ${msg.winner.rowIndex + 1})`}!`,
+              'success',
+              'KINH RỒI!!! 🎉',
+              0
+            );
             broadcastState({
               roomCode,
               called: calledRef.current,
@@ -851,6 +862,15 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           if (msg?.type === 'LOTO_STATE' && msg.state) {
             const st: LoToRoomState = msg.state;
             setRoomPlayers(st.players || []);
+            if (st.winner && (!winner || winner.name !== st.winner.name)) {
+              soundEffects.playWin();
+              showNotice(
+                `Chúc mừng ${st.winner.name} đã chiến thắng${st.winner.ticketColor ? `\n(vé màu ${st.winner.ticketColor}, hàng ${st.winner.rowIndex + 1})` : ` (hàng ${st.winner.rowIndex + 1})`}!`,
+                'success',
+                'KINH RỒI!!! 🎉',
+                0
+              );
+            }
             setWinner(st.winner || null);
             setIsSpinning(Boolean(st.isSpinning));
             if (st.isSpinning) {
@@ -1080,20 +1100,6 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           )}
         </div>
       </div>
-
-      {/* Winner Banner */}
-      {winner && (
-        <div className="p-4 rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-red-950 text-center shadow-2xl animate-fadeIn space-y-1">
-          <div className="flex items-center justify-center gap-2 text-xl sm:text-2xl font-black">
-            <Trophy className="w-6 h-6" />
-            <span>KINH RỒI!!! 🎉</span>
-          </div>
-          <p className="text-sm font-bold">
-            Chúc mừng <strong>{winner.name}</strong> đã chiến thắng
-            {winner.ticketColor ? ` (vé màu ${winner.ticketColor}, hàng ${winner.rowIndex + 1})` : ` (hàng ${winner.rowIndex + 1})`}!
-          </p>
-        </div>
-      )}
 
       {/* Announcer Spinning Lồng Cầu Card (sticky on mobile for Nhà Cái so no scrolling needed to spin!) */}
       <div

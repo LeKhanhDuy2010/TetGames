@@ -20,7 +20,6 @@ export const NemVongGame: React.FC = () => {
   const [pos, setPos] = useState(50); // 0..100 moving marker
   const [dir, setDir] = useState(1);
   const [isTossing, setIsTossing] = useState(false);
-  const [lastMsg, setLastMsg] = useState<string | null>(null);
   const [checkInOpen, setCheckInOpen] = useState(false);
 
   const posRef = useRef(50);
@@ -66,10 +65,15 @@ export const NemVongGame: React.FC = () => {
       if (prize) {
         updateCoins(prize.reward);
         soundEffects.playWin();
-        setLastMsg(`🎯 Trúng ${prize.emoji} ${prize.label}! Nhận +${prize.reward} xu (lãi +${prize.reward - COST_PER_TOSS})`);
+        showGameNotice(
+          `Trúng ${prize.emoji} ${prize.label}!\nNhận +${prize.reward} xu (lãi +${prize.reward - COST_PER_TOSS})`,
+          'success',
+          '🎯 Trúng đích!',
+          2400
+        );
       } else {
         soundEffects.play('click');
-        setLastMsg('😅 Hụt ra ngoài mép rồi! Thử căn đúng giữa nha.');
+        showGameNotice('Hụt ra ngoài mép rồi! Thử căn đúng giữa nha.', 'warning', '😅 Trượt rồi', 2000);
       }
       setTimeout(() => setIsTossing(false), 450);
     }, 520);
@@ -129,12 +133,6 @@ export const NemVongGame: React.FC = () => {
             />
           </div>
         </div>
-
-        {lastMsg && (
-          <div className="p-3 rounded-2xl bg-black/50 border border-amber-400/40 text-xs sm:text-sm font-bold text-amber-200 animate-fadeIn">
-            {lastMsg}
-          </div>
-        )}
 
         {isOut && (
           <div className="p-3 rounded-2xl bg-rose-950/80 border border-rose-400/40 text-xs text-rose-100 space-y-2">

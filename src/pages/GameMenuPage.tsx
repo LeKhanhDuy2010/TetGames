@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -28,73 +28,12 @@ export const GameMenuPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({ announcement: '', disabledGameIds: [] });
-  const [focusedGameId, setFocusedGameId] = useState<string | null>(null);
+  const [activeCarouselIdx, setActiveCarouselIdx] = useState(0);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     fetchSiteSettings().then(setSiteSettings);
   }, []);
-
-  // Guarantee EXACTLY 1 active card on mobile: the one whose center is closest to viewport center!
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    let rafId = 0;
-
-    const pickClosestToCenter = () => {
-      rafId = 0;
-      const isMobile = window.matchMedia('(max-width: 767px)').matches;
-      if (!isMobile) {
-        document.querySelectorAll<HTMLElement>('[data-game-card-id]').forEach((el) => {
-          el.style.transform = '';
-        });
-        setFocusedGameId(null);
-        return;
-      }
-
-      const cards = document.querySelectorAll<HTMLElement>('[data-game-card-id]');
-      if (!cards.length) return;
-
-      const viewportCenter = window.innerHeight / 2;
-      let bestId: string | null = null;
-      let bestDist = Infinity;
-
-      cards.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const cardCenter = rect.top + rect.height / 2;
-        const dist = Math.abs(cardCenter - viewportCenter);
-
-        // Smooth zero-flicker GPU scroll parallax (2D translate3d + scale avoids Android WebGL tile glitches!)
-        const raw = (cardCenter - viewportCenter) / (window.innerHeight * 0.65);
-        const clamped = Math.max(-1, Math.min(1, raw));
-        const scale = (1.02 - Math.abs(clamped) * 0.05).toFixed(3);
-        const ty = (clamped * 10).toFixed(1);
-        el.style.transform = `translate3d(0, ${ty}px, 0) scale(${scale})`;
-
-        // Skip cards completely outside the viewport for center-focus selection
-        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestId = el.getAttribute('data-game-card-id');
-        }
-      });
-
-      setFocusedGameId((prev) => (prev === bestId ? prev : bestId));
-    };
-
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(pickClosestToCenter);
-      }
-    };
-
-    pickClosestToCenter();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [selectedCategory, searchQuery, siteSettings.disabledGameIds]);
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -110,6 +49,44 @@ export const GameMenuPage: React.FC = () => {
       return matchesCat && matchesQuery;
     });
   }, [selectedCategory, searchQuery, siteSettings.disabledGameIds]);
+
+  // Reset carousel index cleanly when category/search changes
+  useEffect(() => {
+    setActiveCarouselIdx(0);
+    if (carouselRef.current) {
+      carouselRef.current.scrollLeft = 0;
+    }
+  }, [selectedCategory, searchQuery]);
+
+  // Lightweight horizontal scroll-snap tracker (native CSS snap handles all physics!)
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const center = el.scrollLeft + el.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    const children = el.querySelectorAll<HTMLElement>('[data-carousel-idx]');
+    children.forEach((child, idx) => {
+      const childCenter = child.offsetLeft + child.offsetWidth / 2;
+      const dist = Math.abs(childCenter - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+    setActiveCarouselIdx((prev) => (prev === bestIdx ? prev : bestIdx));
+  };
+
+  const scrollToCarouselCard = (idx: number) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const target = el.querySelector<HTMLElement>(`[data-carousel-idx="${idx}"]`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+    soundEffects.play('click');
+    setActiveCarouselIdx(idx);
+  };
 
   const availableCount = GAMES.filter((g) => g.status === 'available').length;
 
@@ -154,19 +131,17 @@ export const GameMenuPage: React.FC = () => {
         className="overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#5a0a14]/70 via-[#35050b]/60 to-[#1a0206]/72 md:backdrop-blur-md p-4 sm:p-7 shadow-2xl"
       >
         <div
-          className="absolute -right-10 -top-10 text-[120px] sm:text-[170px] opacity-15 pointer-events-none select-none"
-          style={{ transform: 'translateZ(18px)' }}
+          className="absolute -right-10 -top-10 text-[120px] sm:text-[170px] opacity-15 pointer-events-none select-none z-pop-sm"
         >
           🌸
         </div>
         <div
-          className="absolute -left-6 -bottom-6 text-[90px] sm:text-[130px] opacity-10 pointer-events-none select-none"
-          style={{ transform: 'translateZ(14px)' }}
+          className="absolute -left-6 -bottom-6 text-[90px] sm:text-[130px] opacity-10 pointer-events-none select-none z-pop-sm"
         >
           🏮
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5" style={{ transform: 'translateZ(24px)' }}>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 z-pop-md">
           <div className="space-y-2.5 max-w-xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-200 text-[11px] font-bold">
               <Sparkles className="w-3.5 h-3.5" />
@@ -307,7 +282,7 @@ export const GameMenuPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Games Grid */}
+      {/* Games Showcase: Native Swipeable Carousel on Mobile + 3D Mouse-Tilt Grid on Desktop */}
       <section>
         {filteredGames.length === 0 ? (
           <div className="text-center py-16 rounded-3xl bg-white/5 border border-white/10">
@@ -315,21 +290,179 @@ export const GameMenuPage: React.FC = () => {
             <p className="text-amber-100/80 text-sm">Không tìm thấy game phù hợp.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-10 sm:gap-y-12 pt-6 select-none">
+          <>
+            {/* ===== MOBILE: Native App-Style Swipeable Card Carousel + Quick Grid ===== */}
+            <div className="md:hidden space-y-4">
+              {/* Swipeable Hero Carousel */}
+              <div
+                ref={carouselRef}
+                onScroll={handleCarouselScroll}
+                className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-3 px-[9vw] pt-10 pb-3 select-none"
+              >
+                {filteredGames.map((game, idx) => {
+                  const isAvailable = game.status === 'available';
+                  const isActive = activeCarouselIdx === idx;
+                  return (
+                    <div
+                      key={game.id}
+                      data-carousel-idx={idx}
+                      className="snap-center shrink-0 w-[82vw] max-w-[320px]"
+                    >
+                      <div
+                        onClick={() => handleOpenGame(game.id, game.status)}
+                        className={`group relative rounded-[28px] border p-4 pt-3 bg-[#26060d] bg-gradient-to-br ${game.gradient} flex flex-col justify-between min-h-[225px] transition-all duration-300 active:scale-95 ${
+                          isActive
+                            ? 'is-active-focus border-amber-300 ring-2 ring-amber-400/60 shadow-[0_14px_34px_rgba(245,158,11,0.35)] scale-100 opacity-100'
+                            : 'border-amber-400/20 shadow-[0_10px_20px_rgba(0,0,0,0.45)] scale-[0.94] opacity-75'
+                        }`}
+                      >
+                        {/* Metallic gold light sweep ONLY on active card */}
+                        {isActive && (
+                          <div className="card-shimmer-active absolute inset-0 rounded-[28px] overflow-hidden pointer-events-none" />
+                        )}
+
+                        <div className="relative z-10">
+                          <div className="flex items-start justify-between gap-2 mb-2.5">
+                            <div className="relative -mt-12 w-20 h-20 flex items-center justify-center">
+                              <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/55 pointer-events-none" />
+                              {game.id === 'vongquay' ? (
+                                <svg
+                                  viewBox="0 0 100 100"
+                                  className="relative z-10 w-20 h-20 pointer-events-none select-none"
+                                >
+                                  <path d="M50 44 L30 90 M50 44 L70 90" stroke="#e9d5ff" strokeWidth="4.5" strokeLinecap="round" />
+                                  <rect x="20" y="87" width="60" height="7" rx="3.5" fill="#fde047" stroke="#92400e" strokeWidth="1.5" />
+                                  <g className="wheel-disk-only">
+                                    <circle cx="50" cy="44" r="34" fill="#2e1065" stroke="#fbbf24" strokeWidth="5" />
+                                    <path d="M50 44 L50 10 A34 34 0 0 1 74 20 Z" fill="#ef4444" />
+                                    <path d="M50 44 L74 20 A34 34 0 0 1 84 44 Z" fill="#f59e0b" />
+                                    <path d="M50 44 L84 44 A34 34 0 0 1 74 68 Z" fill="#ec4899" />
+                                    <path d="M50 44 L74 68 A34 34 0 0 1 50 78 Z" fill="#10b981" />
+                                    <path d="M50 44 L50 78 A34 34 0 0 1 26 68 Z" fill="#a855f7" />
+                                    <path d="M50 44 L26 68 A34 34 0 0 1 16 44 Z" fill="#eab308" />
+                                    <path d="M50 44 L16 44 A34 34 0 0 1 26 20 Z" fill="#f43f5e" />
+                                    <path d="M50 44 L26 20 A34 34 0 0 1 50 10 Z" fill="#3b82f6" />
+                                    <circle cx="50" cy="44" r="34" fill="none" stroke="#fef08a" strokeWidth="2.5" />
+                                  </g>
+                                  <circle cx="50" cy="44" r="8" fill="#fde047" stroke="#b45309" strokeWidth="2" />
+                                  <circle cx="50" cy="44" r="3" fill="#78350f" />
+                                  <polygon points="50,15 44,3 56,3" fill="#facc15" stroke="#92400e" strokeWidth="1.5" />
+                                </svg>
+                              ) : (
+                                <img
+                                  src={game.icon3d}
+                                  alt={game.title}
+                                  loading="eager"
+                                  decoding="sync"
+                                  className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 object-contain pointer-events-none select-none`}
+                                />
+                              )}
+                            </div>
+
+                            {game.badge && (
+                              <span
+                                className={`text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border shadow ${
+                                  game.badge === 'ONLINE'
+                                    ? 'bg-emerald-500/35 text-emerald-100 border-emerald-300/60'
+                                    : 'bg-amber-400/35 text-yellow-100 border-amber-200/70'
+                                }`}
+                              >
+                                {game.badge}
+                              </span>
+                            )}
+                          </div>
+
+                          <h2 className="text-lg font-black text-white leading-tight mb-0.5">{game.title}</h2>
+                          <p className="text-xs font-bold text-amber-200/95 mb-2">{game.subtitle}</p>
+                          <p className="text-xs text-white/80 leading-relaxed line-clamp-2">{game.description}</p>
+                        </div>
+
+                        <div className="relative z-10 pt-3 mt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1 text-[11px] text-white/80 font-semibold">
+                            <Users className="w-3.5 h-3.5 text-amber-300" />
+                            {game.playersLabel}
+                          </span>
+                          {isAvailable && (
+                            <span className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 text-red-950 text-xs font-black border-b-[3px] border-amber-800 shadow-lg">
+                              <Play className="w-3 h-3 fill-current" />
+                              Chơi ngay
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Dots + Counter */}
+              <div className="flex items-center justify-center gap-1.5 px-3">
+                {filteredGames.map((g, idx) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => scrollToCarouselCard(idx)}
+                    aria-label={`Xem ${g.title}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      activeCarouselIdx === idx
+                        ? 'w-6 bg-gradient-to-r from-yellow-300 to-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+                        : 'w-2 bg-white/25 hover:bg-white/45'
+                    }`}
+                  />
+                ))}
+                <span className="ml-2 text-[10px] font-black text-amber-200/80">
+                  {Math.min(activeCarouselIdx + 1, filteredGames.length)}/{filteredGames.length}
+                </span>
+              </div>
+
+              {/* Compact 2-Column Quick-Pick Grid (jump straight to any game!) */}
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] font-black uppercase tracking-wider text-amber-300/80 px-1">
+                  Chọn nhanh tất cả ({filteredGames.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {filteredGames.map((game, idx) => {
+                    const isActive = activeCarouselIdx === idx;
+                    return (
+                      <button
+                        key={game.id}
+                        type="button"
+                        onClick={() => handleOpenGame(game.id, game.status)}
+                        className={`flex items-center gap-2 p-2 rounded-2xl border text-left transition-all active:scale-95 bg-[#24060c] bg-gradient-to-r ${game.gradient} ${
+                          isActive
+                            ? 'border-amber-300 ring-1 ring-amber-400/50'
+                            : 'border-white/15'
+                        }`}
+                      >
+                        <img
+                          src={game.icon3d}
+                          alt={game.title}
+                          loading="eager"
+                          decoding="sync"
+                          className="w-9 h-9 object-contain shrink-0 pointer-events-none"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-extrabold text-white truncate">{game.title}</p>
+                          <p className="text-[10px] text-amber-200/80 truncate">{game.playersLabel}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* ===== DESKTOP: Full 3D Mouse-Tilt Grid ===== */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-12 pt-6 select-none">
             {filteredGames.map((game) => {
               const isAvailable = game.status === 'available';
-              const isFocused = focusedGameId === game.id;
               return (
-                <div
-                  key={game.id}
-                  data-game-card-id={game.id}
-                >
+                <div key={game.id} data-game-card-id={game.id}>
                   <Tilt3DCard
                     maxTilt={isAvailable ? 13 : 0}
                     glare={isAvailable}
                     onClick={() => handleOpenGame(game.id, game.status)}
-                    className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] transition-transform duration-200 ${isFocused ? 'is-active-focus' : ''
-                      } ${isAvailable
+                    className={`group flex flex-col justify-between rounded-[28px] border border-t-amber-200/45 border-x-amber-400/25 border-b-[7px] border-b-black/65 p-5 pt-4 bg-[#26060d] bg-gradient-to-br ${game.gradient} md:backdrop-blur-md shadow-[0_14px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.3)] md:transition-transform md:duration-200 ${isAvailable
                         ? 'cursor-pointer hover:shadow-[0_24px_45px_rgba(245,158,11,0.3),inset_0_1px_0_rgba(255,255,255,0.4)] active:border-b-[2px] active:translate-y-[5px]'
                         : 'opacity-75 cursor-not-allowed'
                       }`}
@@ -337,16 +470,13 @@ export const GameMenuPage: React.FC = () => {
                     <div>
                       {/* Top Row: Calm at rest, signature 3D hover animation per game! */}
                       <div className="flex items-start justify-between gap-2 mb-3">
-                        <div
-                          className="relative -mt-12 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center"
-                          style={{ transform: 'translateZ(48px)' }}
-                        >
+                        <div className="relative -mt-12 w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center z-pop-lg">
                           {/* Grounded 3D ambient shadow ellipse (no heavy blur-md tile blowout!) */}
                           <div className="absolute bottom-1 w-14 h-3 rounded-full bg-black/50 pointer-events-none" />
                           {game.id === 'vongquay' ? (
                             <svg
                               viewBox="0 0 100 100"
-                              className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-110"
+                              className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 sm:drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-110"
                             >
                               {/* Stationary A-frame stand */}
                               <path d="M50 44 L30 90 M50 44 L70 90" stroke="#e9d5ff" strokeWidth="4.5" strokeLinecap="round" />
@@ -388,8 +518,8 @@ export const GameMenuPage: React.FC = () => {
                               src={game.icon3d}
                               alt={game.title}
                               loading="eager"
-                              decoding="async"
-                              className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none`}
+                              decoding="sync"
+                              className={`icon-3d-base icon-fx-${game.id} relative z-10 w-20 h-20 sm:w-24 sm:h-24 object-contain sm:drop-shadow-[0_14px_18px_rgba(0,0,0,0.65)] pointer-events-none select-none`}
                               onError={(e) => {
                                 e.currentTarget.style.display = 'none';
                               }}
@@ -398,8 +528,7 @@ export const GameMenuPage: React.FC = () => {
                         </div>
                         {game.badge && (
                           <span
-                            style={{ transform: 'translateZ(26px)' }}
-                            className={`text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border shadow-md ${isAvailable
+                            className={`z-pop-md text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border shadow-md ${isAvailable
                               ? game.badge === 'ONLINE'
                                 ? 'bg-emerald-500/30 text-emerald-100 border-emerald-300/60'
                                 : 'bg-amber-400/30 text-yellow-100 border-amber-200/60'
@@ -412,26 +541,17 @@ export const GameMenuPage: React.FC = () => {
                       </div>
 
                       {/* Title & Subtitle */}
-                      <h2
-                        className="text-lg font-extrabold text-white mb-0.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
-                        style={{ transform: 'translateZ(24px)' }}
-                      >
+                      <h2 className="z-pop-md text-lg font-extrabold text-white mb-0.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
                         {game.title}
                       </h2>
-                      <p
-                        className="text-xs font-semibold text-amber-200/90 mb-2.5"
-                        style={{ transform: 'translateZ(16px)' }}
-                      >
+                      <p className="z-pop-sm text-xs font-semibold text-amber-200/90 mb-2.5">
                         {game.subtitle}
                       </p>
                       <p className="text-xs text-white/75 leading-relaxed mb-4">{game.description}</p>
                     </div>
 
                     {/* Footer */}
-                    <div
-                      className="pt-3 border-t border-white/15 flex items-center justify-between gap-2"
-                      style={{ transform: 'translateZ(22px)' }}
-                    >
+                    <div className="z-pop-md pt-3 border-t border-white/15 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1 text-[11px] text-white/75 font-medium">
                         {isAvailable ? (
                           <Users className="w-3.5 h-3.5 text-amber-300" />
@@ -470,6 +590,7 @@ export const GameMenuPage: React.FC = () => {
               </div>
             )}
           </div>
+          </>
         )}
       </section>
       <DailyCheckInModal isOpen={checkInOpen} onClose={() => setCheckInOpen(false)} />

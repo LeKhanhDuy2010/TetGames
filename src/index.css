@@ -251,6 +251,46 @@
   transform: scale(1.22);
 }
 
+/* ===== Mobile Active Card Metallic Gold Shimmer (GPU-light, 1 card at a time!) ===== */
+@keyframes cardShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%, 100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.card-shimmer-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 244, 180, 0.08) 30%,
+    rgba(255, 248, 210, 0.34) 50%,
+    rgba(255, 244, 180, 0.08) 70%,
+    transparent 100%
+  );
+  animation: cardShimmerSweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Desktop-only 3D Z-depth layers (prevents Android Chromium fast-scroll tile artifacts!) */
+@media (hover: hover) and (pointer: fine) {
+  .z-pop-lg {
+    transform: translateZ(48px);
+  }
+  .z-pop-md {
+    transform: translateZ(26px);
+  }
+  .z-pop-sm {
+    transform: translateZ(18px);
+  }
+}
+
 /* Custom golden scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

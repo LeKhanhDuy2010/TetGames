@@ -66,12 +66,15 @@ function evaluateHand(hand: PlayingCard[]) {
   };
 }
 
-function handRankLabel(hand: PlayingCard[]): string {
+function handRankLabel(hand: PlayingCard[], isPlayer = false): string {
   const e = evaluateHand(hand);
-  if (e.isXiBang) return '🔥 XÌ BÀNG!';
+  if (e.isXiBang) return '🔥 XÌ BÀN!';
   if (e.isXiDach) return '✨ XÌ DÁCH!';
   if (e.isNguLinh) return '🐉 NGŨ LINH!';
-  if (e.isBust) return `💥 QUẮC (${e.total} điểm)`;
+  if (e.isBust) {
+    if (isPlayer && e.total > 28) return `💥 ĐỀN (${e.total} điểm)`;
+    return `💥 QUẮC (${e.total} điểm)`;
+  }
   return `${e.total} điểm`;
 }
 
@@ -87,17 +90,13 @@ const CardView: React.FC<{ card: PlayingCard; hidden?: boolean }> = ({ card, hid
 
   const isRed = card.suit === '♥' || card.suit === '♦';
   return (
-    <div className="w-14 h-20 sm:w-20 sm:h-28 rounded-xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50 to-orange-50 shadow-xl p-1 sm:p-2 flex flex-col justify-between select-none animate-fadeIn">
+    <div className="relative w-14 h-20 sm:w-20 sm:h-28 rounded-xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50 to-orange-50 shadow-xl p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden select-none animate-fadeIn">
       <div className={`text-left leading-none font-black ${isRed ? 'text-red-600' : 'text-zinc-900'}`}>
         <div className="text-sm sm:text-base">{card.rank}</div>
         <div className="text-xs sm:text-sm">{card.suit}</div>
       </div>
-      <div className={`text-center text-2xl sm:text-3xl leading-none ${isRed ? 'text-red-500' : 'text-zinc-900'}`}>
+      <div className={`text-center text-2xl sm:text-3xl leading-none my-auto ${isRed ? 'text-red-500' : 'text-zinc-900'}`}>
         {card.suit}
-      </div>
-      <div className={`text-right leading-none font-black rotate-180 ${isRed ? 'text-red-600' : 'text-zinc-900'}`}>
-        <div className="text-sm sm:text-base">{card.rank}</div>
-        <div className="text-xs sm:text-sm">{card.suit}</div>
       </div>
     </div>
   );
@@ -113,8 +112,6 @@ export const XiDachGame: React.FC = () => {
   const [playerHand, setPlayerHand] = useState<PlayingCard[]>([]);
   const [dealerHand, setDealerHand] = useState<PlayingCard[]>([]);
   const [phase, setPhase] = useState<'betting' | 'playing' | 'result'>('betting');
-  const [resultText, setResultText] = useState<string | null>(null);
-  const [resultType, setResultType] = useState<'win' | 'lose' | 'push' | null>(null);
   const [checkInOpen, setCheckInOpen] = useState(false);
 
   const isOutOfCoins = phase === 'betting' && coins < 50;
@@ -162,7 +159,16 @@ export const XiDachGame: React.FC = () => {
     const pTier = specialScore(pEval);
     const dTier = specialScore(dEval);
 
-    if (pTier === 0 && dTier === 0) {
+    // Rule: Tay em vượt 28 điểm (> 28) là ĐỀN BÀI (thua x2 dù Nhà Cái quắc)!
+    const isPlayerDen = pEval.isBust && pEval.total > 28;
+    let totalDelta = 0; // relative to already-deducted wager (so 0 = lose 1x, -wager = lose 2x đền!)
+
+    if (isPlayerDen) {
+      outcome = 'lose';
+      payoutMultiplier = 0;
+      totalDelta = -wager; // penalty extra 1x bet = total loss 2x
+      reason = `Bạn vượt 28 điểm (${pEval.total} điểm) → ĐỀN BÀI x2!`;
+    } else if (pTier === 0 && dTier === 0) {
       outcome = 'push';
       payoutMultiplier = 1;
       reason = 'Cả hai cùng QUẮC → Hòa tiền!';
@@ -170,19 +176,19 @@ export const XiDachGame: React.FC = () => {
       outcome = 'win';
       const bonus = pEval.isXiBang || pEval.isNguLinh ? 2 : pEval.isXiDach ? 1.5 : 1;
       payoutMultiplier = 1 + bonus;
-      reason = `Bạn thắng ${pEval.isXiBang ? 'Xì Bàng (x2)' : pEval.isNguLinh ? 'Ngũ Linh (x2)' : pEval.isXiDach ? 'Xì Dách (x1.5)' : `${pEval.total} vs ${dEval.isBust ? 'Quắc' : dEval.total}`}!`;
+      reason = `Bạn thắng ${pEval.isXiBang ? 'Xì Bàn (x2)' : pEval.isNguLinh ? 'Ngũ Linh (x2)' : pEval.isXiDach ? 'Xì Dách (x1.5)' : `${pEval.total} vs ${dEval.isBust ? 'Quắc' : dEval.total}`}!`;
     } else if (pTier < dTier) {
       outcome = 'lose';
       payoutMultiplier = 0;
       reason = dEval.isXiBang
-        ? 'Nhà Cái có Xì Bàng!'
+        ? 'Nhà Cái có Xì Bàn!'
         : dEval.isXiDach
-        ? 'Nhà Cái có Xì Dách!'
-        : dEval.isNguLinh
-        ? 'Nhà Cái đạt Ngũ Linh!'
-        : pEval.isBust
-        ? `Bạn bị Quắc (${pEval.total} điểm)!`
-        : `Nhà Cái thắng (${dEval.total} vs ${pEval.total})!`;
+          ? 'Nhà Cái có Xì Dách!'
+          : dEval.isNguLinh
+            ? 'Nhà Cái đạt Ngũ Linh!'
+            : pEval.isBust
+              ? `Bạn bị Quắc (${pEval.total} điểm)!`
+              : `Nhà Cái thắng (${dEval.total} vs ${pEval.total})!`;
     } else {
       // Same tier
       if (pEval.isNguLinh && dEval.isNguLinh) {
@@ -215,19 +221,24 @@ export const XiDachGame: React.FC = () => {
     }
 
     const totalReturn = Math.round(wager * payoutMultiplier);
-    if (totalReturn > 0) {
-      updateCoins(totalReturn);
+    const netAdjust = totalReturn + totalDelta;
+    if (netAdjust !== 0) {
+      updateCoins(netAdjust);
     }
 
-    setResultType(outcome);
     if (outcome === 'win') {
       soundEffects.playWin();
-      setResultText(`🎉 ${reason} (+${(totalReturn - wager).toLocaleString('vi-VN')} xu)`);
+      showGameNotice(`${reason}\n+${(totalReturn - wager).toLocaleString('vi-VN')} xu`, 'success', '🎉 Chiến thắng!');
     } else if (outcome === 'push') {
       soundEffects.playCoin();
-      setResultText(`🤝 ${reason} (Hoàn ${wager.toLocaleString('vi-VN')} xu)`);
+      showGameNotice(`${reason}\nHoàn ${wager.toLocaleString('vi-VN')} xu`, 'warning', '🤝 Hòa!');
     } else {
-      setResultText(`😢 ${reason} (-${wager.toLocaleString('vi-VN')} xu)`);
+      const lossTotal = isPlayerDen ? wager * 2 : wager;
+      showGameNotice(
+        `${reason}\n-${lossTotal.toLocaleString('vi-VN')} xu`,
+        'error',
+        isPlayerDen ? '💥 ĐỀN BÀI (>28 điểm)!' : '😢 Thua rồi!'
+      );
     }
   };
 
@@ -244,8 +255,6 @@ export const XiDachGame: React.FC = () => {
     soundEffects.playCoin();
     updateCoins(-betAmount);
     setActiveBet(betAmount);
-    setResultText(null);
-    setResultType(null);
 
     const newDeck = createShuffledDeck();
     const pHand = [newDeck.pop()!, newDeck.pop()!];
@@ -297,7 +306,7 @@ export const XiDachGame: React.FC = () => {
       {/* Slim wallet bar (no duplicate title on mobile) */}
       <div className="flex items-center justify-between gap-2 bg-red-950/80 md:backdrop-blur-md px-3 py-1.5 sm:p-3 rounded-2xl border border-amber-500/30">
         <p className="text-[10px] sm:text-xs font-bold text-amber-200/90 truncate">
-          Xì Bàng x2 • Ngũ Linh x2 • Xì Dách x1.5
+          Xì Bàn x2 • Ngũ Linh x2 • &gt;28 điểm ĐỀN x2
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex items-center gap-1 px-2.5 py-0.5 sm:py-1 bg-amber-500/20 border border-amber-500/40 rounded-xl text-amber-300 font-extrabold text-xs sm:text-sm">
@@ -344,7 +353,7 @@ export const XiDachGame: React.FC = () => {
             <span>🧑 {player.displayName}</span>
             {playerHand.length > 0 && (
               <span className={pEval.isBust ? 'text-rose-300' : 'text-yellow-300'}>
-                • {handRankLabel(playerHand)}
+                • {handRankLabel(playerHand, true)}
               </span>
             )}
           </div>
@@ -356,21 +365,6 @@ export const XiDachGame: React.FC = () => {
             )}
           </div>
         </div>
-
-        {/* Result banner */}
-        {resultText && (
-          <div
-            className={`p-3.5 rounded-2xl text-center text-sm font-black border animate-fadeIn ${
-              resultType === 'win'
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100'
-                : resultType === 'push'
-                ? 'bg-amber-500/20 border-amber-400/40 text-amber-100'
-                : 'bg-rose-500/25 border-rose-400/50 text-rose-100'
-            }`}
-          >
-            {resultText}
-          </div>
-        )}
 
         {/* Out of coins notice */}
         {isOutOfCoins && (
@@ -415,11 +409,10 @@ export const XiDachGame: React.FC = () => {
                     setBetAmount(chip);
                   }}
                   disabled={coins < chip}
-                  className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all active:scale-95 disabled:opacity-35 ${
-                    betAmount === chip
+                  className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all active:scale-95 disabled:opacity-35 ${betAmount === chip
                       ? 'bg-amber-400 text-red-950 border-yellow-200 shadow'
                       : 'bg-black/40 text-amber-200 border-amber-400/30 hover:bg-black/60'
-                  }`}
+                    }`}
                 >
                   {chip.toLocaleString('vi-VN')}
                 </button>
@@ -436,8 +429,8 @@ export const XiDachGame: React.FC = () => {
                   {isOutOfCoins
                     ? 'Hết xu'
                     : phase === 'result'
-                    ? `Ván mới (${betAmount.toLocaleString('vi-VN')} xu)`
-                    : `Chia bài (${betAmount.toLocaleString('vi-VN')} xu)`}
+                      ? `Ván mới (${betAmount.toLocaleString('vi-VN')} xu)`
+                      : `Chia bài (${betAmount.toLocaleString('vi-VN')} xu)`}
                 </span>
               </button>
             </div>

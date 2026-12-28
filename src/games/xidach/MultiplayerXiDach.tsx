@@ -112,12 +112,15 @@ function evalHand(hand: Card[]) {
   };
 }
 
-function handText(hand: Card[]): string {
+function handText(hand: Card[], isPlayer = false): string {
   const e = evalHand(hand);
-  if (e.isXiBang) return '🔥 XÌ BÀNG';
+  if (e.isXiBang) return '🔥 XÌ BÀN';
   if (e.isXiDach) return '✨ XÌ DÁCH';
   if (e.isNguLinh) return '🐉 NGŨ LINH';
-  if (e.isBust) return `💥 QUẮC (${e.total})`;
+  if (e.isBust) {
+    if (isPlayer && e.total > 28) return `💥 ĐỀN (${e.total})`;
+    return `💥 QUẮC (${e.total})`;
+  }
   return `${e.total} điểm`;
 }
 
@@ -125,6 +128,9 @@ function settleHands(playerHand: Card[], dealerHand: Card[], bet: number): { del
   const p = evalHand(playerHand);
   const d = evalHand(dealerHand);
 
+  if (p.isBust && p.total > 28) {
+    return { delta: -bet * 2, label: `Đền bài >28 điểm (-${bet * 2})` };
+  }
   if (p.tier === 0 && d.tier === 0) return { delta: 0, label: 'Hòa (cùng Quắc)' };
   if (p.tier > d.tier) {
     const mult = p.isXiBang || p.isNguLinh ? 2 : p.isXiDach ? 1.5 : 1;
@@ -154,15 +160,12 @@ const MiniCard: React.FC<{ card: Card; hidden?: boolean }> = ({ card, hidden }) 
   }
   const isRed = card.suit === '♥' || card.suit === '♦';
   return (
-    <div className="w-11 h-16 sm:w-14 sm:h-20 rounded-lg border border-amber-200/80 bg-white shadow p-1 flex flex-col justify-between select-none">
+    <div className="w-11 h-16 sm:w-14 sm:h-20 rounded-lg border border-amber-200/80 bg-white shadow p-1 flex flex-col justify-between overflow-hidden select-none">
       <div className={`text-[10px] sm:text-xs font-black leading-none ${isRed ? 'text-red-600' : 'text-zinc-900'}`}>
         {card.rank}{card.suit}
       </div>
-      <div className={`text-center text-base sm:text-lg leading-none ${isRed ? 'text-red-500' : 'text-zinc-900'}`}>
+      <div className={`text-center text-base sm:text-lg leading-none my-auto ${isRed ? 'text-red-500' : 'text-zinc-900'}`}>
         {card.suit}
-      </div>
-      <div className={`text-[10px] sm:text-xs font-black leading-none text-right rotate-180 ${isRed ? 'text-red-600' : 'text-zinc-900'}`}>
-        {card.rank}{card.suit}
       </div>
     </div>
   );
@@ -329,10 +332,10 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
         const updatedPlayers = players.map((p) =>
           p.isHost
             ? {
-                ...p,
-                coins: Math.max(0, p.coins + dealerDelta),
-                lastResult: dealerDelta >= 0 ? `Nhà Cái lãi +${dealerDelta}` : `Nhà Cái lỗ ${dealerDelta}`,
-              }
+              ...p,
+              coins: Math.max(0, p.coins + dealerDelta),
+              lastResult: dealerDelta >= 0 ? `Nhà Cái lãi +${dealerDelta}` : `Nhà Cái lỗ ${dealerDelta}`,
+            }
             : p
         );
 
@@ -532,25 +535,22 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
           <div className="grid grid-cols-3 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setLobbyTab('create')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                lobbyTab === 'create' ? 'bg-amber-400 text-red-950 shadow' : 'text-white/70 hover:text-white'
-              }`}
+              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${lobbyTab === 'create' ? 'bg-amber-400 text-red-950 shadow' : 'text-white/70 hover:text-white'
+                }`}
             >
               <Plus className="w-3.5 h-3.5" /> Tạo phòng
             </button>
             <button
               onClick={() => setLobbyTab('join')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                lobbyTab === 'join' ? 'bg-amber-400 text-red-950 shadow' : 'text-white/70 hover:text-white'
-              }`}
+              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${lobbyTab === 'join' ? 'bg-amber-400 text-red-950 shadow' : 'text-white/70 hover:text-white'
+                }`}
             >
               <LogIn className="w-3.5 h-3.5" /> Vào phòng
             </button>
             <button
               onClick={() => setLobbyTab('local')}
-              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                lobbyTab === 'local' ? 'bg-emerald-400 text-emerald-950 shadow' : 'text-white/70 hover:text-white'
-              }`}
+              className={`py-2 rounded-lg flex items-center justify-center gap-1 transition-all ${lobbyTab === 'local' ? 'bg-emerald-400 text-emerald-950 shadow' : 'text-white/70 hover:text-white'
+                }`}
             >
               <Smartphone className="w-3.5 h-3.5" /> Chung máy
             </button>
@@ -581,9 +581,8 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
                       key={av}
                       type="button"
                       onClick={() => setAvatar(av)}
-                      className={`w-9 h-9 rounded-xl text-lg shrink-0 border transition-all ${
-                        avatar === av ? 'bg-amber-400/30 border-amber-300 scale-110' : 'bg-white/5 border-white/10'
-                      }`}
+                      className={`w-9 h-9 rounded-xl text-lg shrink-0 border transition-all ${avatar === av ? 'bg-amber-400/30 border-amber-300 scale-110' : 'bg-white/5 border-white/10'
+                        }`}
                     >
                       {av}
                     </button>
@@ -749,11 +748,10 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
           return (
             <div
               key={p.id}
-              className={`rounded-2xl border p-4 space-y-3 ${
-                p.isHost
+              className={`rounded-2xl border p-4 space-y-3 ${p.isHost
                   ? 'bg-gradient-to-br from-amber-950/80 to-red-950/70 border-amber-400/50'
                   : 'bg-gradient-to-br from-emerald-950/80 to-stone-950/70 border-emerald-400/30'
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -798,11 +796,10 @@ export const MultiplayerXiDach: React.FC<MultiplayerXiDachProps> = ({ onBack }) 
                     <button
                       key={amt}
                       onClick={() => handleAction({ type: 'SET_BET', playerId: p.id, bet: amt })}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                        p.bet === amt
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${p.bet === amt
                           ? 'bg-amber-400 text-red-950 border-yellow-200'
                           : 'bg-black/40 text-amber-200 border-amber-400/25'
-                      }`}
+                        }`}
                     >
                       {amt}
                     </button>
