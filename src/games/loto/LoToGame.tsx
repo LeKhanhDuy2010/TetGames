@@ -130,11 +130,72 @@ function getTicketTheme(colorId: string): TicketColorTheme {
 
 interface LoToRoomState {
   roomCode: string;
+  roundId?: number;
   called: number[];
   lastNumber: number | null;
   isSpinning?: boolean;
   players: { id: string; name: string; avatar: string }[];
   winner: { name: string; rowIndex: number; ticketColor?: string } | null;
+}
+
+interface SavedRoomSession {
+  roomCode: string;
+  playerId: string;
+  playerName: string;
+  avatar: string;
+  isHost: boolean;
+  savedAt: number;
+}
+
+const LAST_ROOM_KEY = 'tet_loto_last_room_v1';
+
+function loadLastRoom(): SavedRoomSession | null {
+  try {
+    const raw = localStorage.getItem(LAST_ROOM_KEY);
+    if (!raw) return null;
+    const parsed: SavedRoomSession = JSON.parse(raw);
+    if (!parsed?.roomCode || !parsed?.playerId) return null;
+    // Expire after 6 hours
+    if (Date.now() - (parsed.savedAt || 0) > 6 * 60 * 60 * 1000) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastRoom(session: SavedRoomSession | null) {
+  try {
+    if (!session) localStorage.removeItem(LAST_ROOM_KEY);
+    else localStorage.setItem(LAST_ROOM_KEY, JSON.stringify(session));
+  } catch {
+    // ignore
+  }
+}
+
+function ticketsKey(code: string) {
+  return `tet_loto_tickets_${code.toUpperCase()}`;
+}
+
+function saveRoomTickets(code: string, roundId: number, tickets: OwnedTicket[]) {
+  try {
+    localStorage.setItem(ticketsKey(code), JSON.stringify({ roundId, tickets }));
+  } catch {
+    // ignore
+  }
+}
+
+function loadRoomTickets(code: string, roundId: number): OwnedTicket[] | null {
+  try {
+    const raw = localStorage.getItem(ticketsKey(code));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.roundId === roundId && Array.isArray(parsed?.tickets)) {
+      return parsed.tickets;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 const AVATARS = ['👨', '👩', '🦁', '🐱', '🐼', '🦊', '🐰', '🐸', '🐯', '🦄'];
@@ -427,6 +488,27 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   const [notice, setNotice] = useState<GameNotice | null>(null);
   const [falseKinhCount, setFalseKinhCount] = useState(0);
   const [disqualified, setDisqualified] = useState(false);
+  const [roundId, setRoundId] = useState<number>(() => Date.now());
+  const [lastRoom, setLastRoom] = useState<SavedRoomSession | null>(() => loadLastRoom());
+  const [myRoomId, setMyRoomId] = useState<string>('');
+  const roundIdRef = useRef<number>(roundId);
+  const winnerRef = useRef(winner);
+  const ticketsRef = useRef(tickets);
+
+  useEffect(() => {
+    roundIdRef.current = roundId;
+  }, [roundId]);
+
+  useEffect(() => {
+    winnerRef.current = winner;
+  }, [winner]);
+
+  useEffect(() => {
+    ticketsRef.current = tickets;
+    if (inOnlineRoom && !isHost && roomCode) {
+      saveRoomTickets(roomCode, roundId, tickets);
+    }
+  }, [tickets, inOnlineRoom, isHost, roomCode, roundId]);
 
   const showNotice = (
     message: string,
@@ -505,6 +587,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     if (inOnlineRoom && isHost) {
       broadcastState({
         roomCode,
+        roundId: roundIdRef.current,
         called: current,
         lastNumber,
         isSpinning: true,
@@ -524,6 +607,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
       if (inOnlineRoom && isHost) {
         broadcastState({
           roomCode,
+          roundId: roundIdRef.current,
           called: nextCalled,
           lastNumber: pick,
           isSpinning: false,
@@ -726,6 +810,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
       if (isHost) {
         broadcastState({
           roomCode,
+          roundId: roundIdRef.current,
           called,
           lastNumber,
           players: roomPlayers,
@@ -738,6 +823,8 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
   };
 
   const handleNewRound = () => {
+    const nextRoundId = Date.now();
+    setRoundId(nextRoundId);
     setAutoPlay(false);
     setCalled([]);
     setLastNumber(null);
@@ -751,6 +838,7 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     if (inOnlineRoom && isHost) {
       broadcastState({
         roomCode,
+        roundId: nextRoundId,
         called: [],
         lastNumber: null,
         players: roomPlayers,
@@ -764,7 +852,11 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     if (!playerName.trim()) return;
     localStorage.setItem('player_nickname', playerName.trim());
 
-    const host = { id: `lt_host_${Date.now()}`, name: playerName.trim(), avatar };
+    const freshRoundId = Date.now();
+    const hostId = `lt_host_${roomCode.toLowerCase()}`;
+    const host = { id: hostId, name: playerName.trim(), avatar };
+    setRoundId(freshRoundId);
+    setMyRoomId(hostId);
     setRoomPlayers([host]);
     setIsHost(true);
     setInOnlineRoom(true);
@@ -775,6 +867,17 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setDisqualified(false);
     setTickets([]);
     setConnStatus('Đang mở phòng Lô Tô...');
+
+    const session: SavedRoomSession = {
+      roomCode,
+      playerId: hostId,
+      playerName: playerName.trim(),
+      avatar,
+      isHost: true,
+      savedAt: Date.now(),
+    };
+    saveLastRoom(session);
+    setLastRoom(session);
 
     if (typeof window !== 'undefined' && window.Peer) {
       cleanupPeer();
@@ -789,13 +892,19 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
         conn.on('data', (msg: any) => {
           if (msg?.type === 'JOIN' && msg.player) {
             setRoomPlayers((prev) => {
-              if (prev.some((p) => p.id === msg.player.id)) return prev;
-              const next = [...prev, msg.player];
-              conn.send({
-                type: 'LOTO_STATE',
-                state: { roomCode, called: calledRef.current, lastNumber, players: next, winner },
-              });
-              broadcastState({ roomCode, called: calledRef.current, lastNumber, players: next, winner });
+              const next = prev.some((p) => p.id === msg.player.id)
+                ? prev.map((p) => (p.id === msg.player.id ? msg.player : p))
+                : [...prev, msg.player];
+              const statePayload: LoToRoomState = {
+                roomCode,
+                roundId: roundIdRef.current,
+                called: calledRef.current,
+                lastNumber: calledRef.current[calledRef.current.length - 1] ?? null,
+                players: next,
+                winner: winnerRef.current,
+              };
+              conn.send({ type: 'LOTO_STATE', state: statePayload });
+              broadcastState(statePayload);
               return next;
             });
           } else if (msg?.type === 'CLAIM_KINH' && msg.winner) {
@@ -811,8 +920,9 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
             );
             broadcastState({
               roomCode,
+              roundId: roundIdRef.current,
               called: calledRef.current,
-              lastNumber,
+              lastNumber: calledRef.current[calledRef.current.length - 1] ?? null,
               players: roomPlayers,
               winner: msg.winner,
             });
@@ -826,14 +936,18 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     }
   };
 
-  const handleJoinRoom = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = roomCodeInput.trim().toUpperCase();
-    if (!playerName.trim() || !code) return;
-    localStorage.setItem('player_nickname', playerName.trim());
+  const connectAsGuest = (code: string, name: string, av: string, reusePlayerId?: string) => {
+    const cleanCode = code.trim().toUpperCase();
+    const cleanName = name.trim();
+    if (!cleanName || !cleanCode) return;
+    localStorage.setItem('player_nickname', cleanName);
 
-    const me = { id: `lt_p_${Date.now()}_${Math.floor(Math.random() * 999)}`, name: playerName.trim(), avatar };
-    setRoomCode(code);
+    const pid = reusePlayerId || `lt_p_${Date.now()}_${Math.floor(Math.random() * 999)}`;
+    const me = { id: pid, name: cleanName, avatar: av };
+    setRoomCode(cleanCode);
+    setMyRoomId(pid);
+    setPlayerName(cleanName);
+    setAvatar(av);
     setIsHost(false);
     setInOnlineRoom(true);
     setCalled([]);
@@ -842,7 +956,18 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
     setFalseKinhCount(0);
     setDisqualified(false);
     setTickets([]);
-    setConnStatus(`Đang vào phòng ${code}...`);
+    setConnStatus(`Đang vào phòng ${cleanCode}...`);
+
+    const session: SavedRoomSession = {
+      roomCode: cleanCode,
+      playerId: pid,
+      playerName: cleanName,
+      avatar: av,
+      isHost: false,
+      savedAt: Date.now(),
+    };
+    saveLastRoom(session);
+    setLastRoom(session);
 
     if (typeof window !== 'undefined' && window.Peer) {
       cleanupPeer();
@@ -852,17 +977,39 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
       peerRef.current = peer;
 
       peer.on('open', () => {
-        const conn = peer.connect(`tet-room-loto-${code.toLowerCase()}`);
+        const conn = peer.connect(`tet-room-loto-${cleanCode.toLowerCase()}`);
         hostConnRef.current = conn;
         conn.on('open', () => {
-          setConnStatus(`Đã vào phòng ${code}`);
+          setConnStatus(`Đã vào phòng ${cleanCode}`);
           conn.send({ type: 'JOIN', player: me });
         });
         conn.on('data', (msg: any) => {
           if (msg?.type === 'LOTO_STATE' && msg.state) {
             const st: LoToRoomState = msg.state;
             setRoomPlayers(st.players || []);
-            if (st.winner && (!winner || winner.name !== st.winner.name)) {
+
+            // Restore player's saved tickets if reconnecting to the SAME active round!
+            if (st.roundId && st.roundId !== roundIdRef.current) {
+              setRoundId(st.roundId);
+              const restored = loadRoomTickets(cleanCode, st.roundId);
+              if (restored && restored.length > 0) {
+                setTickets(restored);
+                showNotice(
+                  `Đã khôi phục ${restored.length} vé cùng dấu phấn của bạn trong phòng ${cleanCode}!`,
+                  'success',
+                  '🔄 Đã vào lại phòng!',
+                  2600
+                );
+              } else if ((st.called?.length || 0) === 0) {
+                setTickets([]);
+                setFalseKinhCount(0);
+                setDisqualified(false);
+              } else {
+                setTickets([]);
+              }
+            }
+
+            if (st.winner && (!winnerRef.current || winnerRef.current.name !== st.winner.name)) {
               soundEffects.playWin();
               showNotice(
                 `Chúc mừng ${st.winner.name} đã chiến thắng${st.winner.ticketColor ? `\n(vé màu ${st.winner.ticketColor}, hàng ${st.winner.rowIndex + 1})` : ` (hàng ${st.winner.rowIndex + 1})`}!`,
@@ -884,17 +1031,38 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           }
         });
         conn.on('error', () => setConnStatus('Không tìm thấy phòng'));
+        conn.on('close', () => setConnStatus('Mất kết nối — bấm rời rồi Vào lại'));
       });
+    }
+  };
+
+  const handleJoinRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = roomCodeInput.trim().toUpperCase();
+    const reuseId = lastRoom && lastRoom.roomCode === code && !lastRoom.isHost ? lastRoom.playerId : undefined;
+    connectAsGuest(code, playerName, avatar, reuseId);
+  };
+
+  const handleRejoinLastRoom = () => {
+    if (!lastRoom) return;
+    if (lastRoom.isHost) {
+      setRoomCode(lastRoom.roomCode);
+      setPlayerName(lastRoom.playerName);
+      setAvatar(lastRoom.avatar);
+      setRoomMode('create');
+      showNotice(`Mã phòng cũ ${lastRoom.roomCode} đã điền sẵn — bấm "Tạo phòng" để mở lại nhé!`, 'info', '🔄 Mở lại phòng cũ');
+    } else {
+      connectAsGuest(lastRoom.roomCode, lastRoom.playerName, lastRoom.avatar, lastRoom.playerId);
     }
   };
 
   const calledSet = useMemo(() => new Set(called), [called]);
 
-  // If in Room Lobby mode and hasn't created/joined yet -> show Room Lobby
+  // If in Room Lobby mode and hasn't created/joined yet -> show sleek compact Room Lobby + Rejoin banner!
   if (showRoomLobby && !inOnlineRoom) {
     return (
-      <div className="max-w-xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="max-w-xl mx-auto space-y-2.5 sm:space-y-4">
+        <div className="flex items-center justify-between bg-black/45 border border-white/10 rounded-2xl px-2 py-1.5">
           <button
             onClick={() => {
               if (initialRoomMode && onBack) {
@@ -903,15 +1071,49 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
                 setShowRoomLobby(false);
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15"
           >
-            <ArrowLeft className="w-4 h-4 text-amber-300" />
-            {initialRoomMode && onBack ? 'Chọn game khác' : 'Về chế độ tự chơi'}
+            <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
+            {initialRoomMode && onBack ? 'Chọn game' : 'Tự chơi'}
           </button>
-          <span className="text-xs font-bold text-amber-300">🎟️ Phòng Lô Tô</span>
+          <span className="text-xs font-black text-amber-300 pr-1.5">🎟️ Phòng Lô Tô</span>
         </div>
 
-        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-4 sm:p-5 space-y-4 shadow-2xl">
+        {/* 1-Tap Rejoin Previous Room Banner */}
+        {lastRoom && (
+          <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-2xl bg-emerald-950/85 border border-emerald-400/50 shadow-lg animate-fadeIn">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-emerald-200 truncate">
+                🔄 Phòng gần đây: <span className="tracking-widest text-yellow-300">{lastRoom.roomCode}</span>
+              </p>
+              <p className="text-[10px] text-emerald-100/75 truncate">
+                {lastRoom.isHost ? 'Bạn là Nhà Cái' : 'Tự khôi phục vé & dấu phấn nếu còn ván cũ'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleRejoinLastRoom}
+                className="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 text-xs font-black active:scale-95"
+              >
+                Vào lại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  saveLastRoom(null);
+                  setLastRoom(null);
+                }}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/60 text-xs"
+                title="Bỏ qua phòng cũ"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-3.5 sm:p-5 space-y-3 shadow-2xl">
           <div className="grid grid-cols-2 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setRoomMode('create')}
@@ -1355,13 +1557,25 @@ export const LoToGame: React.FC<LoToGameProps> = ({ initialRoomMode = false, onB
           </div>
         </div>
       ) : tickets.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-amber-400/30 bg-white/[0.03] p-6 sm:p-8 text-center space-y-1">
-          <p className="text-3xl">🎟️</p>
-          <p className="text-sm font-bold text-amber-200">Bạn chưa mua vé nào!</p>
-          <p className="text-xs text-white/55">
-            Chọn màu vé ở quầy bên trên và mua tối đa <strong>2 vé</strong> (có thể chọn khác màu nhau) trước khi bắt đầu kêu số.
-          </p>
-        </div>
+        inOnlineRoom && !isHost && called.length > 0 ? (
+          <div className="rounded-3xl border-2 border-amber-400/45 bg-amber-950/55 p-5 sm:p-6 text-center space-y-1.5 animate-fadeIn">
+            <p className="text-2xl">⏳</p>
+            <p className="text-sm font-black text-amber-200">
+              Ván đang diễn ra ({called.length}/{MAX_NUMBER} số)
+            </p>
+            <p className="text-xs text-amber-100/75">
+              Bạn đang xem trực tiếp — hãy chờ hết ván! Khi Nhà Cái bấm <strong>Ván mới</strong>, quầy mua vé sẽ tự động mở lại ngay.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-amber-400/30 bg-white/[0.03] p-6 sm:p-8 text-center space-y-1">
+            <p className="text-3xl">🎟️</p>
+            <p className="text-sm font-bold text-amber-200">Bạn chưa mua vé nào!</p>
+            <p className="text-xs text-white/55">
+              Chọn màu vé ở quầy bên trên và mua tối đa <strong>2 vé</strong> (có thể chọn khác màu nhau) trước khi bắt đầu kêu số.
+            </p>
+          </div>
+        )
       ) : (
         <div className="space-y-1.5 sm:space-y-3">
           {/* Player Chalk / Marker Selector + Hô KINH button on the right (no wasted space below Vé #2!) */}

@@ -12,6 +12,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  clearRoomSession,
+  loadRoomSession,
+  saveRoomSession,
+  type StoredRoomSession,
+} from '../../services/roomSession';
 import { soundEffects } from '../tet/soundEffects';
 
 declare global {
@@ -78,6 +84,7 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [copied, setCopied] = useState(false);
   const [connStatus, setConnStatus] = useState('');
+  const [lastRoom, setLastRoom] = useState<StoredRoomSession | null>(() => loadRoomSession('xocdia'));
   const [chip, setChip] = useState(100);
 
   const [room, setRoom] = useState<XocDiaRoomState | null>(null);
@@ -259,7 +266,15 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
         conn.on('data', (msg: any) => {
           if (msg?.type === 'JOIN' && msg.player) {
             updateAsHost((prev) => {
-              if (prev.players.some((p) => p.id === msg.player.id)) return prev;
+              // Keep coins & bets if player is reconnecting with the same id!
+              if (prev.players.some((p) => p.id === msg.player.id)) {
+                return {
+                  ...prev,
+                  players: prev.players.map((p) =>
+                    p.id === msg.player.id ? { ...p, name: msg.player.name, avatar: msg.player.avatar } : p
+                  ),
+                };
+              }
               return { ...prev, players: [...prev.players, msg.player] };
             });
           } else if (msg?.type && msg.playerId) {
@@ -274,18 +289,30 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
     }
   };
 
-  const handleJoin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = roomCodeInput.trim().toUpperCase();
-    if (!playerName.trim() || !code) return;
-    localStorage.setItem('player_nickname', playerName.trim());
+  const connectGuest = (code: string, name: string, av: string, reuseId?: string) => {
+    const cleanCode = code.trim().toUpperCase();
+    const cleanName = name.trim();
+    if (!cleanName || !cleanCode) return;
+    localStorage.setItem('player_nickname', cleanName);
 
-    const clientId = `xdc_p_${Date.now()}_${Math.floor(Math.random() * 999)}`;
-    setRoomCode(code);
+    const clientId = reuseId || `xdc_p_${Date.now()}_${Math.floor(Math.random() * 999)}`;
+    saveRoomSession({
+      game: 'xocdia',
+      roomCode: cleanCode,
+      playerId: clientId,
+      playerName: cleanName,
+      avatar: av,
+      isHost: false,
+    });
+    setLastRoom(loadRoomSession('xocdia'));
+
+    setRoomCode(cleanCode);
     setMyId(clientId);
+    setPlayerName(cleanName);
+    setAvatar(av);
     setIsHost(false);
     setInRoom(true);
-    setConnStatus(`Đang vào phòng ${code}...`);
+    setConnStatus(`Đang vào phòng ${cleanCode}...`);
     soundEffects.playCoin();
 
     if (typeof window !== 'undefined' && window.Peer) {
@@ -295,13 +322,13 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
       });
       peerRef.current = peer;
       peer.on('open', () => {
-        const conn = peer.connect(`tet-room-xocdia-${code.toLowerCase()}`);
+        const conn = peer.connect(`tet-room-xocdia-${cleanCode.toLowerCase()}`);
         hostConnRef.current = conn;
         conn.on('open', () => {
-          setConnStatus(`Đã vào phòng ${code}`);
+          setConnStatus(`Đã vào phòng ${cleanCode}`);
           conn.send({
             type: 'JOIN',
-            player: { id: clientId, name: playerName.trim(), avatar, coins: authPlayer.coins, bets: {}, isHost: false },
+            player: { id: clientId, name: cleanName, avatar: av, coins: authPlayer.coins, bets: {}, isHost: false },
           });
         });
         conn.on('data', (msg: any) => {
@@ -310,25 +337,66 @@ export const MultiplayerXocDia: React.FC<MultiplayerXocDiaProps> = ({ onBack }) 
           }
         });
         conn.on('error', () => setConnStatus('Không tìm thấy phòng'));
+        conn.on('close', () => setConnStatus('Mất kết nối — rời rồi bấm Vào lại'));
       });
     }
   };
 
+  const handleJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = roomCodeInput.trim().toUpperCase();
+    const reuseId = lastRoom && lastRoom.roomCode === code && !lastRoom.isHost ? lastRoom.playerId : undefined;
+    connectGuest(code, playerName, avatar, reuseId);
+  };
+
   if (!inRoom || !room) {
     return (
-      <div className="max-w-xl mx-auto space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="max-w-xl mx-auto space-y-2.5 sm:space-y-4">
+        <div className="flex items-center justify-between bg-black/45 border border-white/10 rounded-2xl px-2 py-1.5">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15"
           >
-            <ArrowLeft className="w-4 h-4 text-amber-300" />
-            Chọn game khác
+            <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
+            Chọn game
           </button>
-          <span className="text-xs font-bold text-amber-300">🪙 Phòng Xóc Đĩa</span>
+          <span className="text-xs font-black text-amber-300 pr-1.5">🪙 Phòng Xóc Đĩa</span>
         </div>
 
-        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-4 sm:p-5 space-y-4 shadow-2xl">
+        {lastRoom && !lastRoom.isHost && (
+          <div className="flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-2xl bg-emerald-950/85 border border-emerald-400/50 shadow-lg animate-fadeIn">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-emerald-200 truncate">
+                🔄 Phòng gần đây: <span className="tracking-widest text-yellow-300">{lastRoom.roomCode}</span>
+              </p>
+              <p className="text-[10px] text-emerald-100/75 truncate">
+                Tự giữ cược & xu nếu ván cũ đang diễn ra
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => connectGuest(lastRoom.roomCode, lastRoom.playerName, lastRoom.avatar, lastRoom.playerId)}
+                className="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 text-xs font-black active:scale-95"
+              >
+                Vào lại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearRoomSession('xocdia');
+                  setLastRoom(null);
+                }}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/60 text-xs"
+                title="Bỏ qua phòng cũ"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-3xl border border-amber-400/30 bg-black/75 md:backdrop-blur-xl p-3.5 sm:p-5 space-y-3 shadow-2xl">
           <div className="grid grid-cols-2 gap-1 bg-black/40 p-1 rounded-xl text-xs font-bold">
             <button
               onClick={() => setLobbyTab('create')}
